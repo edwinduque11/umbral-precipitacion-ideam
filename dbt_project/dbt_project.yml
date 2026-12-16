@@ -1,0 +1,27 @@
+name: umbral_precipitacion
+version: "1.0.0"
+config-version: 2
+profile: umbral_precipitacion
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  umbral_siata_mm_min: 6.0          # umbral vigente evaluado
+  umbrales_alternativos: [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+  municipios_valle_aburra: ['Medellín', 'Bello', 'Itagüí', 'Envigado', 'Sabaneta', 'La Estrella', 'Caldas', 'Copacabana', 'Girardota', 'Barbosa']
+
+models:
+  umbral_precipitacion:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: table
+    marts:
+      +materialized: table
+
+flags:
+  send_anonymous_usage_stats: false

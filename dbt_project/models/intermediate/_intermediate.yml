@@ -1,0 +1,19 @@
+version: 2
+models:
+  - name: int_precipitacion_depurada
+    description: Staging con marca de duplicados desplazados (mismo valor repetido 1 minuto después).
+    columns:
+      - name: id_observacion
+        data_tests: [not_null, unique]
+      - name: es_duplicado_desplazado
+        data_tests: [not_null]
+  - name: int_precipitacion_intensidad
+    description: Observaciones válidas con intervalo efectivo e intensidad en mm/min.
+    columns:
+      - name: id_observacion
+        data_tests: [not_null, unique]
+      - name: intervalo_efectivo_min
+        data_tests:
+          - not_null
+          - rango_valido:
+              arguments: {min_value: 2, max_value: 20}

@@ -1,0 +1,53 @@
+2026-12-16 00:24:20,179 INFO 67 estaciones, 70 sensores en el catálogo
+2026-12-16 00:24:38,085 INFO 50/2345 bloques
+2026-12-16 00:24:55,131 INFO 100/2345 bloques
+2026-12-16 00:25:09,588 INFO 150/2345 bloques
+2026-12-16 00:25:26,782 INFO 200/2345 bloques
+2026-12-16 00:25:53,419 INFO 250/2345 bloques
+2026-12-16 00:26:06,202 WARNING intento 1/5 falló (HTTP 500: {"message":"Internal error: please include code 32476e5a-2fb3-4834-a704-a5b314f1f02f if you report the error","errorCode":"internal-error","data":{"tag":"32476e5a-2fb3-4834-a704-a5b314f1f02f"}}); reintento en 2s
+2026-12-16 00:26:12,779 WARNING intento 1/5 falló (HTTP 503: {"message":"Service unavailable","errorCode":"service-unavailable","data":{}}); reintento en 2s
+2026-12-16 00:26:18,507 WARNING intento 1/5 falló (HTTP 503: {"message":"Service unavailable","errorCode":"service-unavailable","data":{}}); reintento en 2s
+2026-12-16 00:26:26,319 INFO 300/2345 bloques
+2026-12-16 00:26:54,180 INFO 350/2345 bloques
+2026-12-16 00:27:22,294 INFO 400/2345 bloques
+2026-12-16 00:27:25,616 WARNING intento 1/5 falló (HTTPSConnectionPool(host='www.datos.gov.co', port=443): Max retries exceeded with url: /resource/s54a-sgyg.csv?%24select=codigoestacion%2Ccodigosensor%2Cfechaobservacion%2Cvalorobservado&%24where=codigoestacion%3D%270023085080%27+AND+fechaobservacion+%3E%3D+%272024-11-01T00%3A00%3A00%27+AND+fechaobservacion+%3C+%272024-12-01T00%3A00%3A00%27&%24order=%3Aid&%24limit=50000&%24offset=0 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))); reintento en 2s
+2026-12-16 00:27:49,366 INFO 450/2345 bloques
+2026-12-16 00:28:21,687 INFO 500/2345 bloques
+2026-12-16 00:29:21,758 INFO 550/2345 bloques
+2026-12-16 00:29:31,179 INFO 600/2345 bloques
+2026-12-16 00:29:41,125 INFO 650/2345 bloques
+2026-12-16 00:29:49,999 INFO 700/2345 bloques
+2026-12-16 00:30:08,092 INFO 750/2345 bloques
+2026-12-16 00:30:30,128 INFO 800/2345 bloques
+2026-12-16 00:30:54,265 INFO 850/2345 bloques
+2026-12-16 00:31:12,902 INFO 900/2345 bloques
+2026-12-16 00:31:27,023 INFO 950/2345 bloques
+2026-12-16 00:31:44,103 INFO 1000/2345 bloques
+2026-12-16 00:31:59,590 INFO 1050/2345 bloques
+2026-12-16 00:32:17,811 INFO 1100/2345 bloques
+2026-12-16 00:32:36,064 INFO 1150/2345 bloques
+2026-12-16 00:32:51,593 INFO 1200/2345 bloques
+2026-12-16 00:33:33,453 INFO 1250/2345 bloques
+2026-12-16 00:34:19,427 INFO 1300/2345 bloques
+2026-12-16 00:34:50,678 INFO 1350/2345 bloques
+2026-12-16 00:35:21,341 INFO 1400/2345 bloques
+2026-12-16 00:35:45,271 INFO 1450/2345 bloques
+2026-12-16 00:36:12,352 INFO 1500/2345 bloques
+2026-12-16 00:36:28,190 INFO 1550/2345 bloques
+2026-12-16 00:36:45,059 INFO 1600/2345 bloques
+2026-12-16 00:36:59,994 INFO 1650/2345 bloques
+2026-12-16 00:37:56,470 INFO 1700/2345 bloques
+2026-12-16 00:38:36,407 INFO 1750/2345 bloques
+2026-12-16 00:38:47,831 INFO 1800/2345 bloques
+2026-12-16 00:39:03,612 INFO 1850/2345 bloques
+2026-12-16 00:39:20,917 INFO 1900/2345 bloques
+2026-12-16 00:39:35,092 INFO 1950/2345 bloques
+2026-12-16 00:39:47,400 INFO 2000/2345 bloques
+2026-12-16 00:40:00,370 INFO 2050/2345 bloques
+2026-12-16 00:40:08,727 INFO 2100/2345 bloques
+2026-12-16 00:40:19,938 INFO 2150/2345 bloques
+2026-12-16 00:40:37,343 INFO 2200/2345 bloques
+2026-12-16 00:40:55,488 INFO 2250/2345 bloques
+2026-12-16 00:41:14,853 WARNING intento 1/5 falló (HTTPSConnectionPool(host='www.datos.gov.co', port=443): Max retries exceeded with url: /resource/s54a-sgyg.csv?%24select=codigoestacion%2Ccodigosensor%2Cfechaobservacion%2Cvalorobservado&%24where=codigoestacion%3D%272620500211%27+AND+fechaobservacion+%3E%3D+%272025-10-01T00%3A00%3A00%27+AND+fechaobservacion+%3C+%272025-11-01T00%3A00%3A00%27&%24order=%3Aid&%24limit=50000&%24offset=0 (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))); reintento en 2s
+2026-12-16 00:41:15,309 INFO 2300/2345 bloques
+2026-12-16 00:41:25,162 INFO listo: 7475594 filas, 0 bloques con error

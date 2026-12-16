@@ -1,0 +1,29 @@
+version: 2
+models:
+  - name: stg_ideam__precipitacion
+    description: Observaciones tipadas y sin duplicados exactos. Grano estación+sensor+fecha.
+    columns:
+      - name: id_observacion
+        description: Clave natural estación-sensor-YYYYMMDDHHMM.
+        data_tests: [not_null, unique]
+      - name: codigo_estacion
+        data_tests: [not_null]
+      - name: codigo_sensor
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['0240', '0257']
+      - name: fecha_observacion
+        data_tests: [not_null]
+      - name: valor_mm
+        description: Precipitación acumulada en el intervalo del sensor (mm).
+        data_tests: [not_null]
+  - name: stg_ideam__estaciones
+    columns:
+      - name: codigo_estacion
+        data_tests: [not_null, unique]
+  - name: stg_ideam__sensores
+    columns:
+      - name: codigo_sensor
+        data_tests: [not_null, unique]

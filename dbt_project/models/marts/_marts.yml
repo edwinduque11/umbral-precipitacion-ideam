@@ -1,0 +1,68 @@
+version: 2
+models:
+  - name: dim_estacion
+    description: Estaciones IDEAM de Antioquia con marca de Valle de Aburrá.
+    columns:
+      - name: estacion_key
+        description: Código IDEAM de la estación (PK).
+        data_tests: [not_null, unique]
+      - name: nombre_estacion
+        data_tests: [not_null]
+      - name: municipio
+        data_tests: [not_null]
+      - name: latitud
+        data_tests:
+          - rango_valido:
+              arguments: {min_value: -5, max_value: 14}
+      - name: longitud
+        data_tests:
+          - rango_valido:
+              arguments: {min_value: -82, max_value: -66}
+  - name: dim_sensor
+    columns:
+      - name: sensor_key
+        data_tests: [not_null, unique]
+      - name: intervalo_nominal_min
+        data_tests: [not_null]
+  - name: dim_tiempo
+    columns:
+      - name: fecha_key
+        data_tests: [not_null, unique]
+      - name: fecha
+        data_tests: [not_null, unique]
+  - name: fct_precipitacion
+    description: >
+      Hecho de observaciones de precipitación. GRANO: una fila por estación + sensor + fecha/hora.
+    columns:
+      - name: id_observacion
+        description: PK.
+        data_tests: [not_null, unique]
+      - name: estacion_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_estacion'), field: estacion_key}
+      - name: sensor_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_sensor'), field: sensor_key}
+      - name: fecha_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_tiempo'), field: fecha_key}
+      - name: valor_mm
+        description: mm acumulados en el intervalo.
+        data_tests:
+          - not_null
+          - rango_valido:
+              arguments: {min_value: 0}
+      - name: intensidad_mm_min
+        description: valor_mm / intervalo_efectivo_min.
+        data_tests: [not_null]
+  - name: mart_intensidad_estacion
+    description: Distribución de intensidades y conteos sobre umbrales por estación+sensor. Grano estación+sensor.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: [estacion_key, sensor_key]}

@@ -1,0 +1,26 @@
+version: 2
+
+sources:
+  - name: ideam
+    description: >
+      Copia local de la API Socrata del IDEAM (datos.gov.co, dataset s54a-sgyg, licencia CC BY-SA 4.0),
+      generada por ingestion/extract_ideam.py. Un CSV por estación y mes.
+    meta:
+      raw_dir: "{{ env_var('RAW_DIR', '../data/raw') }}"
+    tables:
+      - name: precipitacion_raw
+        description: Observaciones crudas de precipitación (mm acumulados en el intervalo del sensor).
+        config:
+          external_location: >
+            read_csv('{{ env_var("RAW_DIR", "../data/raw") }}/estacion=*/*.csv',
+                     header = true, all_varchar = true, filename = true)
+        columns:
+          - name: codigoestacion
+          - name: codigosensor
+          - name: fechaobservacion
+          - name: valorobservado
+      - name: catalogo_estaciones
+        description: Catálogo de estaciones y sensores de Antioquia (consulta agrupada a la API).
+        config:
+          external_location: >
+            read_json_auto('{{ env_var("RAW_DIR", "../data/raw") }}/catalogo_estaciones.json')

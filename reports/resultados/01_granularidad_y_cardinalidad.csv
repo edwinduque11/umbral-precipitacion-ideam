@@ -1,0 +1,5 @@
+tabla,filas,combinaciones_grano,grano_ok
+fct_precipitacion,6538573,6538573,True
+dim_estacion,67,67,True
+dim_sensor,2,2,True
+dim_tiempo,1065,1065,True
