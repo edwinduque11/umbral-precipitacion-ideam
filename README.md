@@ -65,6 +65,7 @@ jupyter nbconvert --to notebook --execute analysis.ipynb   # opcional, re-ejecut
 **Copia local:** el ZIP de entrega incluye `data/raw/` (la extracción del 16-dic-2026). Si está presente, la ingesta no
 vuelve a descargar nada (cada bloque estación-mes ya descargado se salta), así la demo no depende de la API.
 Para forzar una descarga nueva, borra `data/raw/`.
+En el repositorio de GitHub los CSV crudos (315 MB) no se versionan: quien clone el repo los regenera con la ingesta (≈15 min) o usa los del ZIP.
 
 **Con Airflow** (entorno aparte, `orchestration/requirements-airflow.txt`):
 
