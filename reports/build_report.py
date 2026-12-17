@@ -20,7 +20,9 @@ ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "data" / "warehouse" / "umbral.duckdb"
 FIG = ROOT / "reports" / "figuras"
 UMBRAL = 6.0
-RECORD_OMM_1MIN = 31.2  # mm en 1 minuto, Unionville (Maryland, EE. UU.), 4 jul 1956 (OMM)
+RECORD_OMM_1MIN = 31.2
+GEO = ROOT / "data" / "geo" / "antioquia_municipios.geojson"
+VENDOR = ROOT / "reports" / "vendor" / "leaflet"  # mm en 1 minuto, Unionville (Maryland, EE. UU.), 4 jul 1956 (OMM)
 
 AZUL, GRIS, TEXTO, TEXTO2, GRILLA = "#257de0", "#9c9c9c", "#191919", "#666666", "#e6e6e6"
 plt.rcParams.update({
@@ -140,6 +142,16 @@ def main():
                      join mart_intensidad_estacion m using (estacion_key)
                      where m.sensor_key = '0240' group by all""").df()
     con.close()
+    geo = json.loads(GEO.read_text(encoding="utf-8"))
+    for f in geo["features"]:
+        g = f["geometry"]
+        polys = [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]
+        for poly in polys:
+            xy = np.array(poly[0])
+            valle_m = f["properties"]["valle_aburra"]
+            ax.fill(xy[:, 0], xy[:, 1], facecolor="#dbe9f8" if valle_m else "#f6f6f4",
+                    edgecolor="#b8b8b8", linewidth=0.4, zorder=0)
+    ax.grid(False)
     sc = ax.scatter(est.longitud, est.latitud, c=est.mx, cmap="Blues", vmin=0, vmax=UMBRAL, s=70,
                     edgecolor="#4a4a4a", linewidth=0.6)
     v = est[est.es_valle_aburra]
@@ -157,8 +169,20 @@ def main():
     ax.set_xlabel("Longitud")
     ax.set_ylabel("Latitud")
     ax.set_aspect("equal")
+    ax.text(0.01, 0.01, "Límites municipales: DANE, MGN 2018. Sombreado: Valle de Aburrá",
+            transform=ax.transAxes, fontsize=7, color=TEXTO2)
     ax.set_title("Estaciones IDEAM en Antioquia: todas muy por debajo de 6 mm/min", loc="left", color=TEXTO, fontsize=11)
     f4 = guardar(fig, "04_mapa_estaciones")
+
+    cmap = matplotlib.colormaps["Blues"]
+    pts = [{"n": r.nombre_estacion.title().replace(" - Aut", ""), "m": r.municipio,
+            "lat": r.latitud, "lon": r.longitud, "mx": round(float(r.mx), 2), "v": bool(r.es_valle_aburra),
+            "c": matplotlib.colors.to_hex(cmap(min(float(r.mx), UMBRAL) / UMBRAL * 0.85 + 0.1))}
+           for r in est.itertuples()]
+    mapa_html = f"""<div id="mapa" role="img" aria-label="Mapa interactivo de estaciones IDEAM en Antioquia"></div>
+<div class="mapa-ley"><span>Intensidad máxima, sensor de 10 min:</span>
+<span>0</span><span class="grad"></span><span>6 mm/min (umbral)</span></div>
+<script>window.__MAPA__ = {json.dumps({"geo": geo, "pts": pts}, ensure_ascii=False)};</script>"""
 
     def img(p, alt):
         return (f'<img src="data:image/png;base64,{base64.b64encode(p.read_bytes()).decode()}" '
@@ -331,13 +355,31 @@ son picos aislados y {fmt(p_aisl.loc['dentro de tormenta','n_registros']) if 'de
        ["Estación", "Sensor", "Fecha", "mm en el intervalo", "mm/min", "mm del otro sensor ±30 min", "Veredicto"])}</details>
 """, "6 · Hallazgos")
 
-    # 9. Sensibilidad y mapa
+    # 9a. Mapa
+    valle_t = est[est.es_valle_aburra].sort_values("mx", ascending=False)
+    lista_valle = "".join(f"<li><b>{html.escape(r.nombre_estacion.title().replace(' - Aut', ''))}</b> ({html.escape(r.municipio)}): "
+                          f"{fmt(r.mx, 2)} mm/min</li>" for r in valle_t.itertuples())
+    slide("mapa-estaciones", "Estaciones IDEAM en Antioquia: todas muy por debajo de 6 mm/min", f"""
+<div class="cols mapa-cols"><div>{mapa_html}</div><div>
+<p>Cada punto es una estación, coloreada según la intensidad máxima de su pluviómetro de 10 minutos. Con la escala
+llegando hasta el umbral, <b>ningún punto se acerca al azul más oscuro</b>.</p>
+<p><b>Valle de Aburrá</b> (borde negro, municipios sombreados):</p><ul>{lista_valle}</ul>
+<p class="small">Las 2 estaciones con sensor GPRS (Olaya Herrera y José María Córdova) muestran aquí su sensor de 10 min;
+los registros de su sensor GPRS por encima de 6 mm/min son los errores de la diapositiva anterior.</p>
+<p class="small">Pasa el cursor sobre una estación para ver su dato. Límites municipales: DANE, MGN 2018 (siempre visibles,
+también sin internet). El mapa de fondo (claro, topográfico o satélite) se carga solo con conexión a internet; puedes cambiarlo
+o quitarlo con el control de capas, arriba a la derecha.</p>
+</div></div>""", "6 · Hallazgos")
+
+    # 9b. Sensibilidad
     slide("sensibilidad", "¿Y si bajamos el umbral?", f"""
-<div class="cols"><div>{img(f3, "Registros marcados como dudosos según el umbral")}</div><div>{img(f4, "Mapa de estaciones")}</div></div>
-<p>Bajar el umbral a 2 mm/min marcaría {fmt(int(sens.set_index('umbral').loc[2.0,'registros_marcados']))} registros de
-{int(sens.set_index('umbral').loc[2.0,'estaciones_afectadas'])} estaciones, la mayoría lluvia real. Por encima de 3 mm/min solo quedan
-los sensores GPRS de los aeropuertos. No hay diferencias regionales que justifiquen umbrales distintos.</p>
-""", "6 · Hallazgos")
+<div class="cols"><div>{img(f3, "Registros marcados como dudosos según el umbral")}</div><div>
+<ul class="big">
+<li>Con <b>2 mm/min</b> se marcarían {fmt(int(sens.set_index('umbral').loc[2.0,'registros_marcados']))} registros de
+{int(sens.set_index('umbral').loc[2.0,'estaciones_afectadas'])} estaciones, en su mayoría lluvia real.</li>
+<li>Por encima de <b>3 mm/min</b> solo quedan los sensores GPRS de los aeropuertos.</li>
+<li>No hay diferencias regionales que justifiquen umbrales distintos.</li>
+</ul></div></div>""", "6 · Hallazgos")
 
     # 10. Decisión
     slide("decision", "Recomendación", f"""
@@ -377,7 +419,9 @@ OMM, archivo de extremos meteorológicos. Generado el {datetime.now(timezone.utc
 
     indice = "".join(f'<a href="#{s.split(chr(34))[3]}">{html.escape(s.split("aria-label=")[1].split(chr(34))[1])}</a>'
                      for s in slides)
-    doc = PLANTILLA.replace("{{SLIDES}}", "\n".join(slides)).replace("{{INDICE}}", indice)
+    doc = (PLANTILLA.replace("{{SLIDES}}", "\n".join(slides)).replace("{{INDICE}}", indice)
+           .replace("{{LEAFLET_CSS}}", (VENDOR / "leaflet.css").read_text(encoding="utf-8"))
+           .replace("{{LEAFLET_JS}}", (VENDOR / "leaflet.js").read_text(encoding="utf-8")))
     (ROOT / "reports" / "tablero_umbral.html").write_text(doc, encoding="utf-8")
     print("tablero escrito en reports/tablero_umbral.html")
 
@@ -385,6 +429,14 @@ OMM, archivo de extremos meteorológicos. Generado el {datetime.now(timezone.utc
 PLANTILLA = """<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Umbral de 6 mm/min · Tablero y presentación</title>
+<style>{{LEAFLET_CSS}}</style>
+<style>
+#mapa{height:min(66vh,640px);border:1px solid var(--borde);border-radius:8px;background:#fbfbfa}
+.mapa-ley{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--texto2);margin-top:6px}
+.mapa-ley .grad{width:140px;height:10px;border-radius:3px;background:linear-gradient(90deg,#d6e6f4,#08306b)}
+.leaflet-tooltip{font-size:.85rem}
+.cols.mapa-cols{grid-template-columns:3fr 2fr}
+</style>
 <style>
 :root{--azul:#257de0;--texto:#191919;--texto2:#555;--borde:#e3e3e3;--fondo:#fff;--suave:#f4f8fd}
 *{box-sizing:border-box}
@@ -451,6 +503,37 @@ nav#barra button{border:1px solid var(--borde);background:#fff;border-radius:6px
 </nav>
 <div id="indice" role="menu">{{INDICE}}</div>
 {{SLIDES}}
+<script>{{LEAFLET_JS}}</script>
+<script>
+(function(){
+  const D = window.__MAPA__; if (!D || !window.L || !document.getElementById('mapa')) return;
+  const map = L.map('mapa', {keyboard:false, scrollWheelZoom:false, zoomSnap:0.25});
+  // Proveedores que funcionan abriendo el archivo localmente (file://), sin exigir cabecera Referer.
+  const claro = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+    {maxZoom:19, subdomains:'abcd', attribution:'&copy; OpenStreetMap &copy; CARTO'});
+  const topo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+    {maxZoom:19, attribution:'Tiles &copy; Esri'});
+  const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    {maxZoom:19, attribution:'Tiles &copy; Esri, Maxar, Earthstar Geographics'});
+  const ninguno = L.layerGroup();
+  claro.addTo(map);
+  const mun = L.geoJSON(D.geo, {
+    style: f => ({color:'#7a7a7a', weight:0.8, fillColor: f.properties.valle_aburra ? '#257de0' : '#ffffff',
+                  fillOpacity: f.properties.valle_aburra ? 0.18 : 0.05}),
+    onEachFeature: (f, l) => l.bindTooltip(f.properties.municipio + (f.properties.valle_aburra ? ' (Valle de Aburrá)' : ''), {sticky:true})
+  }).addTo(map);
+  const est = L.layerGroup(D.pts.map(p => L.circleMarker([p.lat, p.lon], {
+      radius: p.v ? 8 : 6, color: p.v ? '#191919' : '#4a4a4a', weight: p.v ? 2.5 : 1,
+      fillColor: p.c, fillOpacity: 0.95})
+    .bindTooltip('<b>' + p.n + '</b><br>' + p.m + '<br>Máx. 10 min: <b>' + p.mx.toFixed(2).replace('.', ',') + ' mm/min</b>'
+                 + '<br>' + Math.round(p.mx / 6 * 100) + ' % del umbral'))).addTo(map);
+  L.control.layers({'Mapa claro (CARTO)': claro, 'Topográfico (Esri)': topo, 'Satélite (Esri)': sat, 'Sin mapa de fondo': ninguno},
+                   {'Municipios (DANE)': mun, 'Estaciones IDEAM': est}, {collapsed:false}).addTo(map);
+  L.control.scale({imperial:false}).addTo(map);
+  map.fitBounds(mun.getBounds(), {padding:[8, 8]});
+  window.addEventListener('resize', () => map.invalidateSize());
+})();
+</script>
 <script>
 (function(){
   const slides=[...document.querySelectorAll('.slide')];

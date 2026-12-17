@@ -150,4 +150,6 @@ Los tres comparten calidad, README y sustentación.
 ## Fuentes
 
 - IDEAM, *Precipitación*, datos.gov.co, dataset `s54a-sgyg`, licencia CC BY-SA 4.0.
+- DANE, Marco Geoestadístico Nacional 2018 (límites municipales, versión simplificada de github.com/caticoa3/colombia_mapa), en `data/geo/`.
+- Mapa interactivo con Leaflet 1.9.4 (BSD-2, incluido en `reports/vendor/leaflet/`); mapas de fondo © OpenStreetMap/CARTO y Esri (requieren internet).
 - OMM, archivo de extremos meteorológicos: mayor precipitación en 1 minuto, 31,2 mm (Unionville, Maryland, EE. UU., 4-jul-1956). https://wmo.int/ar/asu-map?map=Rain_031

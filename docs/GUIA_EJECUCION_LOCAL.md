@@ -160,8 +160,9 @@ Es un solo archivo HTML, no necesita internet ni servidor y se puede copiar a cu
 | T | índice (saltar a una sección) |
 | Inicio / Fin | primera / última |
 
-Las 12 diapositivas son: portada, problema y decisión, datos, flujo, modelo, calidad, 3 de hallazgos,
-recomendación, limitaciones y equipo. En "Los 16 registros..." hay un desplegable con la tabla de la validación cruzada.
+Las 13 diapositivas son: portada, problema y decisión, datos, flujo, modelo, calidad, 4 de hallazgos (una es el mapa interactivo de estaciones),
+recomendación, limitaciones y equipo. En el mapa, los límites municipales se ven siempre; el mapa de fondo (claro, topográfico o
+satélite) necesita internet y se cambia con el control de capas. En "Los 16 registros..." hay un desplegable con la tabla de la validación cruzada.
 Para imprimir o exportar a PDF usa Ctrl+P: cada diapositiva sale en una página.
 
 ## 12. Ejecutar el flujo con Airflow (WSL)
