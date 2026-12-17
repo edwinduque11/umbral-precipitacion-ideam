@@ -52,11 +52,11 @@ def main():
     mart = con.sql("select * from mart_intensidad_estacion order by max_intensidad_mm_min desc").df()
     fct_n = con.execute("select count(*), count(*) filter (where hubo_lluvia), min(fecha_observacion), "
                     "max(fecha_observacion), count(distinct estacion_key) from fct_precipitacion").fetchall()[0]
-    sens = con.sql((ROOT / "sql" / "05_sensibilidad_umbral.sql").read_text()).df()
-    top = con.sql((ROOT / "sql" / "06_top_eventos.sql").read_text()).df()
-    picos = con.sql((ROOT / "sql" / "04_p2_picos_aislados_vs_tormentas.sql").read_text()).df()
-    recon = con.sql((ROOT / "sql" / "02_reconciliacion_antes_despues_join.sql").read_text()).df()
-    cruce = con.sql((ROOT / "sql" / "07_validacion_cruzada_sensores.sql").read_text()).df()
+    sens = con.sql((ROOT / "sql" / "05_sensibilidad_umbral.sql").read_text(encoding="utf-8")).df()
+    top = con.sql((ROOT / "sql" / "06_top_eventos.sql").read_text(encoding="utf-8")).df()
+    picos = con.sql((ROOT / "sql" / "04_p2_picos_aislados_vs_tormentas.sql").read_text(encoding="utf-8")).df()
+    recon = con.sql((ROOT / "sql" / "02_reconciliacion_antes_despues_join.sql").read_text(encoding="utf-8")).df()
+    cruce = con.sql((ROOT / "sql" / "07_validacion_cruzada_sensores.sql").read_text(encoding="utf-8")).df()
     max240 = con.execute("select max(intensidad_mm_min), quantile_cont(intensidad_mm_min, 0.999) "
                          "filter (where hubo_lluvia) from fct_precipitacion where sensor_key = '0240'").fetchall()[0]
 
@@ -165,8 +165,8 @@ def main():
                        for r in df.itertuples(index=False))
         return f"<table><thead><tr>{h}</tr></thead><tbody>{rows}</tbody></table>"
 
-    calidad = json.loads((ROOT / "quality" / "resultados_calidad.json").read_text())["comprobaciones"]
-    manif = json.loads((ROOT / "data" / "raw" / "manifiesto_extraccion.json").read_text())
+    calidad = json.loads((ROOT / "quality" / "resultados_calidad.json").read_text(encoding="utf-8"))["comprobaciones"]
+    manif = json.loads((ROOT / "data" / "raw" / "manifiesto_extraccion.json").read_text(encoding="utf-8"))
     fmt = lambda n: f"{n:,}".replace(",", ".")  # noqa: E731
 
     kpis = [
@@ -251,7 +251,7 @@ extrapola a los sensores SIATA.</li>
 </ul>
 <p class="sub">Generado {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC por reports/build_report.py</p>
 </body></html>"""
-    (ROOT / "reports" / "tablero_umbral.html").write_text(doc)
+    (ROOT / "reports" / "tablero_umbral.html").write_text(doc, encoding="utf-8")
     print("tablero escrito en reports/tablero_umbral.html")
 
 

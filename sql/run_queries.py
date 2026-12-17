@@ -13,7 +13,7 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(DB), read_only=True)
     for f in sorted((ROOT / "sql").glob("*.sql")):
-        df = con.sql(f.read_text()).df()
+        df = con.sql(f.read_text(encoding="utf-8")).df()
         df.to_csv(OUT / f"{f.stem}.csv", index=False)
         print(f"\n=== {f.name} ({len(df)} filas)")
         print(df.head(25).to_string(index=False))

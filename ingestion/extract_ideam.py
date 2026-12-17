@@ -107,7 +107,7 @@ def fetch_block(s: requests.Session, estacion: str, ym: str) -> dict:
     """Descarga un bloque estación x mes, paginando. Devuelve una entrada del manifiesto."""
     out = RAW_DIR / f"estacion={estacion}" / f"{ym}.csv"
     if out.exists():
-        with out.open() as f:
+        with out.open(encoding="utf-8") as f:
             n = sum(1 for _ in f) - 1
         return {"estacion": estacion, "mes": ym, "filas": n, "paginas": 0, "estado": "cache"}
     ini, fin = month_bounds(ym)
@@ -135,7 +135,7 @@ def fetch_block(s: requests.Session, estacion: str, ym: str) -> dict:
         return {"estacion": estacion, "mes": ym, "filas": 0, "paginas": pages, "estado": f"error: {e}"}
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_suffix(".tmp")
-    with tmp.open("w", newline="") as f:
+    with tmp.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(FIELDS)
         w.writerows(rows)
@@ -160,18 +160,18 @@ def main() -> None:
 
     cat_path = RAW_DIR / "catalogo_estaciones.json"
     if cat_path.exists():
-        catalog = json.loads(cat_path.read_text())
+        catalog = json.loads(cat_path.read_text(encoding="utf-8"))
     else:
         catalog = fetch_catalog(s, args.departamento, args.catalogo_desde)
-        cat_path.write_text(json.dumps(catalog, ensure_ascii=False, indent=1))
+        cat_path.write_text(json.dumps(catalog, ensure_ascii=False, indent=1), encoding="utf-8")
     estaciones = sorted({c["codigoestacion"] for c in catalog})
     log.info("%s estaciones, %s sensores en el catálogo", len(estaciones), len(catalog))
 
     previo = {}
     man_path = RAW_DIR / "manifiesto_extraccion.json"
     if man_path.exists():
-        previo = {(d["estacion"], d["mes"]): d.get("extraido_utc", json.loads(man_path.read_text())
-                  ["fecha_extraccion_utc"]) for d in json.loads(man_path.read_text())["detalle"]}
+        previo = {(d["estacion"], d["mes"]): d.get("extraido_utc", json.loads(man_path.read_text(encoding="utf-8"))
+                  ["fecha_extraccion_utc"]) for d in json.loads(man_path.read_text(encoding="utf-8"))["detalle"]}
 
     tareas = [(e, ym) for e in estaciones for ym in months(args.start, args.end)]
     manifest = []
@@ -198,7 +198,7 @@ def main() -> None:
         "filas_totales": sum(m["filas"] for m in manifest),
         "detalle": manifest,
     }
-    (RAW_DIR / "manifiesto_extraccion.json").write_text(json.dumps(resumen, ensure_ascii=False, indent=1))
+    (RAW_DIR / "manifiesto_extraccion.json").write_text(json.dumps(resumen, ensure_ascii=False, indent=1), encoding="utf-8")
     log.info("listo: %s filas, %s bloques con error", resumen["filas_totales"], resumen["bloques_error"])
     if resumen["bloques_error"]:
         raise SystemExit(1)  # el DAG lo marca como fallido; volver a correr reanuda solo lo faltante

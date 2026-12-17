@@ -17,7 +17,7 @@ RAW = ROOT / "data" / "raw"
 
 def main() -> int:
     con = duckdb.connect(str(DB), read_only=True)
-    manif = json.loads((RAW / "manifiesto_extraccion.json").read_text())
+    manif = json.loads((RAW / "manifiesto_extraccion.json").read_text(encoding="utf-8"))
     extraccion = datetime.fromisoformat(manif["fecha_extraccion_utc"])
     q = lambda s: con.execute(s).fetchall()[0]  # noqa: E731
 
@@ -90,7 +90,7 @@ def main() -> int:
     # 9. Pruebas dbt (not_null, unique, relationships, singulares)
     rr = ROOT / "dbt_project" / "target" / "run_results.json"
     if rr.exists():
-        r = json.loads(rr.read_text())["results"]
+        r = json.loads(rr.read_text(encoding="utf-8"))["results"]
         tests = [x for x in r if x["unique_id"].startswith("test.")]
         fallas = [x["unique_id"] for x in tests if x["status"] in ("fail", "error")]
         add("Pruebas dbt", "Pruebas dbt en verde", f"{len(tests) - len(fallas)}/{len(tests)}",
@@ -99,12 +99,12 @@ def main() -> int:
     con.close()
     salida = {"ejecutado_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "comprobaciones": res}
     here = Path(__file__).parent
-    (here / "resultados_calidad.json").write_text(json.dumps(salida, ensure_ascii=False, indent=1, default=str))
+    (here / "resultados_calidad.json").write_text(json.dumps(salida, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     md = ["# Resultados de calidad", "", f"Ejecutado: {salida['ejecutado_utc']}", "",
           "| Dimensión | Comprobación | Valor | Criterio | Resultado |", "|---|---|---|---|---|"]
     md += [f"| {c['dimension']} | {c['comprobacion']} | {c['valor']} | {c['criterio']} | {c['resultado']} |" for c in res]
     md += ["", "## Detalle", ""] + [f"- **{c['comprobacion']}**: {c['detalle']}" for c in res if c["detalle"]]
-    (here / "resultados_calidad.md").write_text("\n".join(md) + "\n")
+    (here / "resultados_calidad.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print("\n".join(md))
     return 1 if any(c["resultado"] == "FALLA" for c in res) else 0
 
