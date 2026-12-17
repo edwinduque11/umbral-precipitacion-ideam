@@ -1,2 +1,2 @@
-# Entorno separado para Airflow (probado con 3.1 en Python 3.13)
-apache-airflow==3.1.*
+# Entorno separado para Airflow (probado con 3.1.8 en Python 3.12-3.13)
+apache-airflow==3.1.8

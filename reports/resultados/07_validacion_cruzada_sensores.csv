@@ -17,12 +17,12 @@ estacion_key,sensor_key,fecha_observacion,valor_mm,intensidad_mm_min,mm_otro_sen
 0023085270,0257,2025-07-15 04:04:00,13.5,6.75,0.0,AEROPUERTO JOSÉ MARÍA CÓRDOVA - AUT,4,sin respaldo (probable error),True
 0023085270,0257,2025-01-22 04:08:00,11.9,5.95,0.0,AEROPUERTO JOSÉ MARÍA CÓRDOVA - AUT,4,sin respaldo (probable error),False
 0023085270,0257,2025-03-17 04:08:00,10.0,5.0,0.0,AEROPUERTO JOSÉ MARÍA CÓRDOVA - AUT,4,sin respaldo (probable error),False
-0023085270,0257,2024-11-13 04:10:00,10.0,5.0,0.0,AEROPUERTO JOSÉ MARÍA CÓRDOVA - AUT,4,sin respaldo (probable error),False
 0023085270,0257,2025-04-08 04:18:00,10.0,5.0,0.8,AEROPUERTO JOSÉ MARÍA CÓRDOVA - AUT,4,con respaldo del otro sensor,False
+0023085270,0257,2024-11-13 04:10:00,10.0,5.0,0.0,AEROPUERTO JOSÉ MARÍA CÓRDOVA - AUT,4,sin respaldo (probable error),False
 0027015330,0257,2025-04-01 04:02:00,9.9,4.95,0.0,AEROPUERTO OLAYA HERRERA,4,sin respaldo (probable error),False
 0023085270,0257,2025-06-02 04:06:00,9.0,4.5,0.0,AEROPUERTO JOSÉ MARÍA CÓRDOVA - AUT,4,sin respaldo (probable error),False
-0023085270,0257,2024-12-04 04:06:00,8.0,4.0,0.0,AEROPUERTO JOSÉ MARÍA CÓRDOVA - AUT,4,sin respaldo (probable error),False
 0027015330,0257,2024-12-31 04:04:00,8.0,4.0,0.0,AEROPUERTO OLAYA HERRERA,4,sin respaldo (probable error),False
+0023085270,0257,2024-12-04 04:06:00,8.0,4.0,0.0,AEROPUERTO JOSÉ MARÍA CÓRDOVA - AUT,4,sin respaldo (probable error),False
 0023085270,0257,2024-12-27 04:10:00,7.3,3.65,0.0,AEROPUERTO JOSÉ MARÍA CÓRDOVA - AUT,4,sin respaldo (probable error),False
 0027015330,0257,2025-06-19 04:06:00,7.0,3.5,20.0,AEROPUERTO OLAYA HERRERA,4,con respaldo del otro sensor,False
 0023085270,0257,2025-08-10 18:16:00,6.8,3.4,13.6,AEROPUERTO JOSÉ MARÍA CÓRDOVA - AUT,18,con respaldo del otro sensor,False

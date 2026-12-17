@@ -73,16 +73,16 @@ vuelve a descargar nada (cada bloque estación-mes ya descargado se salta), así
 Para forzar una descarga nueva, borra `data/raw/`.
 En el repositorio de GitHub los CSV crudos (315 MB) no se versionan: quien clone el repo los regenera con la ingesta (≈15 min) o usa los del ZIP.
 
-**Con Airflow** (entorno aparte, `orchestration/requirements-airflow.txt`):
+**Con Airflow** (en Windows, mediante WSL; guía completa en [`docs/GUIA_EJECUCION_LOCAL.md`](docs/GUIA_EJECUCION_LOCAL.md#12-ejecutar-el-flujo-con-airflow-wsl)):
 
 ```bash
-export AIRFLOW_HOME=~/airflow AIRFLOW__CORE__DAGS_FOLDER=$PWD/orchestration/dags PROYECTO_UMBRAL_HOME=$PWD
-airflow db migrate
-airflow dags test ideam_umbral_precipitacion 2026-12-15
+bash orchestration/airflow_wsl/instalar.sh   # una vez: .venv del proyecto + ~/airflow-venv
+bash orchestration/airflow_wsl/iniciar.sh    # airflow standalone -> http://localhost:8080
+# En la interfaz: Dags -> activar ideam_umbral_precipitacion -> Trigger -> ver grilla y Logs de cada tarea
 ```
 
-Evidencia de una ejecución exitosa: [`orchestration/evidencia/airflow_dags_test.log`](orchestration/evidencia/airflow_dags_test.log)
-(las 4 tareas en `success`).
+Evidencia de ejecuciones exitosas: [`orchestration/evidencia/airflow_ui/`](orchestration/evidencia/airflow_ui/) (log de cada
+tarea, disparada desde la interfaz web) y [`orchestration/evidencia/airflow_dags_test.log`](orchestration/evidencia/airflow_dags_test.log).
 
 ## Requisitos de la guía, dónde está cada uno
 

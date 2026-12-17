@@ -164,31 +164,87 @@ Las 12 diapositivas son: portada, problema y decisión, datos, flujo, modelo, ca
 recomendación, limitaciones y equipo. En "Los 16 registros..." hay un desplegable con la tabla de la validación cruzada.
 Para imprimir o exportar a PDF usa Ctrl+P: cada diapositiva sale en una página.
 
-## 12. Airflow (opcional)
+## 12. Ejecutar el flujo con Airflow (WSL)
 
-Airflow no funciona nativo en Windows. Tienes dos caminos:
+Airflow no corre nativo en Windows, así que se ejecuta dentro de **WSL** (Ubuntu dentro de Windows), y la interfaz
+web se abre en el navegador de Windows. Este camino está probado de punta a punta: el DAG corrió sus 4 tareas en
+unos 40 segundos (con los datos ya copiados).
 
-**WSL (Ubuntu dentro de Windows):**
+### 12.1 Instalar WSL (una vez, unos 10 minutos)
+En **PowerShell como administrador**:
 ```powershell
-wsl --install -d Ubuntu      # una vez; reinicia si lo pide
+wsl --install -d Ubuntu
 ```
-Luego, dentro de Ubuntu, clona el repo **en la carpeta de Linux**, porque el `.venv` de Windows no sirve en Linux:
-```bash
-sudo apt update && sudo apt install -y python3-venv git
-cd ~ && git clone https://github.com/edwinduque11/umbral-precipitacion-ideam.git && cd umbral-precipitacion-ideam
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-cp -r /mnt/c/Users/<TU_USUARIO>/Documents/umbral-precipitacion-ideam/data/raw/* data/raw/   # reutiliza los datos
-python3 -m venv ~/airflow-venv && ~/airflow-venv/bin/pip install -r orchestration/requirements-airflow.txt
-export AIRFLOW_HOME=~/airflow AIRFLOW__CORE__DAGS_FOLDER=$PWD/orchestration/dags \
-       AIRFLOW__CORE__LOAD_EXAMPLES=False PROYECTO_UMBRAL_HOME=$PWD
-~/airflow-venv/bin/airflow db migrate
-~/airflow-venv/bin/airflow dags test ideam_umbral_precipitacion 2026-12-15
-```
-Busca `new_state=success` en las 4 tareas.
+Reinicia si lo pide. Al abrir "Ubuntu" desde el menú Inicio, te pide crear un usuario y una contraseña de Linux:
+anótalos, porque la contraseña se usa con `sudo`.
 
-**Sin WSL:** muestra la evidencia que ya está en el repo, `orchestration\evidencia\airflow_dags_test.log`, y corre
-`python run_pipeline.py`, que ejecuta exactamente las mismas 4 etapas en el mismo orden. La guía del curso acepta
-evidencia equivalente.
+### 12.2 Clonar el proyecto dentro de Ubuntu e instalar (una vez, unos 10 minutos)
+En la terminal de **Ubuntu**:
+```bash
+cd ~
+git clone https://github.com/edwinduque11/umbral-precipitacion-ideam.git
+cd umbral-precipitacion-ideam
+bash orchestration/airflow_wsl/instalar.sh
+```
+`instalar.sh` crea dos entornos: `.venv` para el proyecto (dbt, DuckDB...) y `~/airflow-venv` para Airflow.
+Van separados para que sus dependencias no choquen.
+
+> Clona el repo en la carpeta de Linux (`~`), **no** en `/mnt/c/...`. Ahí es mucho más rápido, y el `.venv` de
+> Windows no sirve en Linux.
+
+Copia los datos crudos que ya tienes en Windows, así la extracción no descarga nada. Cambia `<TU_USUARIO>` por tu usuario de Windows:
+```bash
+cp -r /mnt/c/Users/<TU_USUARIO>/Documents/umbral-precipitacion-ideam/data/raw/* data/raw/
+ls data/raw | head      # deben aparecer carpetas estacion=...
+```
+Si te saltas este paso, la tarea `extraer_socrata` descarga todo de la API (unos 17 minutos).
+
+### 12.3 Iniciar Airflow (cada vez que lo vayas a usar)
+```bash
+cd ~/umbral-precipitacion-ideam
+bash orchestration/airflow_wsl/iniciar.sh
+```
+Deja esa terminal abierta: ahí corren el scheduler, la API y la interfaz web. Espera hasta ver la línea
+`standalone | Airflow is ready` (cerca de 1 minuto). Para detener Airflow, presiona `Ctrl+C` en esa terminal.
+
+### 12.4 Usar la interfaz web
+1. En el navegador de Windows abre **http://localhost:8080**. No pide usuario ni contraseña, porque es un modo demo local.
+2. Menú izquierdo → **Dags**. Aparece `ideam_umbral_precipitacion`, con las etiquetas `ideam, socrata, dbt, calidad`.
+   ![Lista de DAGs](img/airflow_01_lista.png)
+3. **Activa el DAG** con el interruptor de la fila (a la derecha). Un DAG nuevo arranca pausado, y uno pausado no corre.
+4. Haz clic en **▷ (Trigger Dag)** → deja **Single Run** → botón **Trigger**.
+   ![Disparar el DAG](img/airflow_02_trigger.png)
+5. Haz clic en el nombre del DAG para ver la **grilla**. Cada columna es una ejecución y cada fila una tarea:
+   `extraer_socrata → dbt_build → validar_calidad → consultas_y_reporte`. Los cuadros cambian de gris
+   (en cola) a verde claro (corriendo) y a **verde (success)**. El ícono junto a la grilla muestra la vista de **grafo**,
+   con las flechas de dependencia: muy útil para explicar el flujo en la presentación.
+6. **Logs de cada tarea:** haz clic en el cuadro de una tarea → pestaña **Logs**. Allí ves el comando que corrió y toda su salida:
+   - `extraer_socrata`: bloques en caché o descargados, y `listo: N filas, 0 bloques con error`.
+   - `dbt_build`: cada modelo y prueba, y al final `Done. PASS=55 WARN=1 ERROR=0`.
+   - `validar_calidad`: la tabla de las 12 comprobaciones.
+   - `consultas_y_reporte`: las 7 consultas y `tablero escrito en reports/tablero_umbral.html`.
+   ![Logs de una tarea](img/airflow_03_logs.png)
+7. Para volver a correrlo, pulsa de nuevo **Trigger**. Para repetir solo una tarea, selecciónala y usa **Clear Task Instance**.
+
+El resultado queda en la carpeta de Linux. Para abrir el tablero generado desde Windows, escribe en el Explorador de archivos:
+`\\wsl$\Ubuntu\home\<usuario_linux>\umbral-precipitacion-ideam\reports\tablero_umbral.html`
+
+**Notas sobre el DAG** (`orchestration/dags/ideam_umbral_dag.py`):
+- Se dispara **manualmente** (`schedule=None`); en operación sería `@monthly`.
+- `max_active_runs=1`: nunca corren dos ejecuciones a la vez, porque DuckDB admite un solo escritor.
+- Cada tarea reintenta hasta 2 veces, con 5 minutos de espera.
+- Si una tarea falla, las siguientes no corren. Por ejemplo, si la calidad falla, no se genera el tablero con datos malos.
+
+**Por si WSL falla el día de la presentación:** el repo trae evidencia de una ejecución exitosa en
+`orchestration/evidencia/airflow_ui/` (el log de cada tarea) y en `orchestration/evidencia/airflow_dags_test.log`.
+Desde Windows, `python run_pipeline.py` corre las mismas 4 etapas.
+
+**Alternativa por línea de comandos** (sin interfaz web; ejecuta el DAG una vez y muestra el resultado de cada tarea):
+```bash
+export AIRFLOW_HOME=~/airflow AIRFLOW__CORE__DAGS_FOLDER=$PWD/orchestration/dags AIRFLOW__CORE__LOAD_EXAMPLES=False PROYECTO_UMBRAL_HOME=$PWD
+~/airflow-venv/bin/airflow db migrate
+~/airflow-venv/bin/airflow dags test ideam_umbral_precipitacion
+```
 
 ## Problemas comunes
 
@@ -201,3 +257,6 @@ evidencia equivalente.
 | `No files found that match the pattern ... estacion=*` | Faltan los datos crudos: paso 3 o paso 5. |
 | La API da timeout o 503 | Es normal a ratos. Vuelve a correr el comando: solo baja los bloques que faltan. |
 | Caracteres raros (Ã±) en la consola | Ejecuta `chcp 65001` antes de correr los scripts. |
+| http://localhost:8080 no abre | Espera a `Airflow is ready`. Si el puerto está ocupado: `AIRFLOW_PORT=8081 bash orchestration/airflow_wsl/iniciar.sh` y abre :8081. |
+| El DAG no aparece en Airflow | Espera unos 30 s y recarga la página. Revisa errores en Browse → Dag Import Errors. |
+| Una tarea queda en rojo (failed) | Abre su pestaña Logs: el error aparece al final. Corrígelo y usa Clear Task Instance. |

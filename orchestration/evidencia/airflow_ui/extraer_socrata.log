@@ -1,0 +1,56 @@
+{"timestamp":"2026-12-17T01:12:26.556794Z","level":"info","event":"DAG bundles loaded: dags-folder","filename":"manager.py","lineno":179,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:26.557553Z","level":"info","event":"Filling up the DagBag from /home/user/proyecto/orchestration/dags/ideam_umbral_dag.py","filename":"dagbag.py","lineno":593,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:26.565729Z","level":"info","event":"Stats instance was created in PID 3600 but accessed in PID 4411. Re-initializing.","logger":"airflow.stats","filename":"stats.py","lineno":57}
+{"timestamp":"2026-12-17T01:12:26.594369Z","level":"info","event":"Tmp dir root location: /tmp","filename":"subprocess.py","lineno":78,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:26.594659Z","level":"info","event":"Running command: ['/usr/bin/bash', '-c', 'cd /home/user/proyecto && /home/user/proyecto/.venv/bin/python ingestion/extract_ideam.py --start 2024-01 --end 2026-11 --departamento Antioquia']","filename":"subprocess.py","lineno":80,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:26.595456Z","level":"info","event":"Output:","filename":"subprocess.py","lineno":92,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:26.776979Z","level":"info","event":"2026-12-17 01:12:26,776 INFO 67 estaciones, 70 sensores en el catálogo","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.180707Z","level":"info","event":"2026-12-17 01:12:31,180 INFO 50/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.216571Z","level":"info","event":"2026-12-17 01:12:31,216 INFO 100/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.248960Z","level":"info","event":"2026-12-17 01:12:31,248 INFO 150/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.275373Z","level":"info","event":"2026-12-17 01:12:31,275 INFO 200/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.297694Z","level":"info","event":"2026-12-17 01:12:31,297 INFO 250/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.320881Z","level":"info","event":"2026-12-17 01:12:31,320 INFO 300/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.354387Z","level":"info","event":"2026-12-17 01:12:31,354 INFO 350/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.386829Z","level":"info","event":"2026-12-17 01:12:31,386 INFO 400/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.425463Z","level":"info","event":"2026-12-17 01:12:31,425 INFO 450/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.485991Z","level":"info","event":"2026-12-17 01:12:31,485 INFO 500/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.598569Z","level":"info","event":"2026-12-17 01:12:31,598 INFO 550/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.620575Z","level":"info","event":"2026-12-17 01:12:31,620 INFO 600/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.636231Z","level":"info","event":"2026-12-17 01:12:31,636 INFO 650/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.651814Z","level":"info","event":"2026-12-17 01:12:31,651 INFO 700/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.682327Z","level":"info","event":"2026-12-17 01:12:31,682 INFO 750/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.708999Z","level":"info","event":"2026-12-17 01:12:31,708 INFO 800/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.738647Z","level":"info","event":"2026-12-17 01:12:31,738 INFO 850/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.771156Z","level":"info","event":"2026-12-17 01:12:31,771 INFO 900/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.806241Z","level":"info","event":"2026-12-17 01:12:31,806 INFO 950/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.837736Z","level":"info","event":"2026-12-17 01:12:31,837 INFO 1000/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.865508Z","level":"info","event":"2026-12-17 01:12:31,865 INFO 1050/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.892403Z","level":"info","event":"2026-12-17 01:12:31,892 INFO 1100/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.919266Z","level":"info","event":"2026-12-17 01:12:31,919 INFO 1150/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.945001Z","level":"info","event":"2026-12-17 01:12:31,944 INFO 1200/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:31.977003Z","level":"info","event":"2026-12-17 01:12:31,976 INFO 1250/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.017236Z","level":"info","event":"2026-12-17 01:12:32,017 INFO 1300/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.053654Z","level":"info","event":"2026-12-17 01:12:32,053 INFO 1350/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.091793Z","level":"info","event":"2026-12-17 01:12:32,091 INFO 1400/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.122378Z","level":"info","event":"2026-12-17 01:12:32,122 INFO 1450/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.159719Z","level":"info","event":"2026-12-17 01:12:32,159 INFO 1500/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.190003Z","level":"info","event":"2026-12-17 01:12:32,189 INFO 1550/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.228548Z","level":"info","event":"2026-12-17 01:12:32,228 INFO 1600/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.258995Z","level":"info","event":"2026-12-17 01:12:32,258 INFO 1650/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.355366Z","level":"info","event":"2026-12-17 01:12:32,355 INFO 1700/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.432694Z","level":"info","event":"2026-12-17 01:12:32,432 INFO 1750/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.459229Z","level":"info","event":"2026-12-17 01:12:32,459 INFO 1800/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.492867Z","level":"info","event":"2026-12-17 01:12:32,492 INFO 1850/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.528858Z","level":"info","event":"2026-12-17 01:12:32,528 INFO 1900/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.567066Z","level":"info","event":"2026-12-17 01:12:32,566 INFO 1950/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.601791Z","level":"info","event":"2026-12-17 01:12:32,601 INFO 2000/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.624977Z","level":"info","event":"2026-12-17 01:12:32,624 INFO 2050/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.641256Z","level":"info","event":"2026-12-17 01:12:32,641 INFO 2100/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.662759Z","level":"info","event":"2026-12-17 01:12:32,662 INFO 2150/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.697768Z","level":"info","event":"2026-12-17 01:12:32,697 INFO 2200/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.726968Z","level":"info","event":"2026-12-17 01:12:32,726 INFO 2250/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.752999Z","level":"info","event":"2026-12-17 01:12:32,752 INFO 2300/2345 bloques","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.779710Z","level":"info","event":"2026-12-17 01:12:32,779 INFO listo: 7475594 filas, 0 bloques con error","filename":"subprocess.py","lineno":106,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.807183Z","level":"info","event":"Command exited with return code 0","filename":"subprocess.py","lineno":115,"logger":"task"}
+{"timestamp":"2026-12-17T01:12:32.807988Z","level":"info","event":"Pushing xcom","ti":"RuntimeTaskInstance(id=UUID('01a2818e-ba62-7b92-856c-74efc97ed9df'), task_id='extraer_socrata', dag_id='ideam_umbral_precipitacion', run_id='manual__2026-12-17T01:12:24.401877+00:00', try_number=1, dag_version_id=UUID('01a2818a-8f3d-7854-9fa4-04d086e680d9'), map_index=-1, hostname='vm', context_carrier={}, task=<Task(BashOperator): extraer_socrata>, bundle_instance=LocalDagBundle(name=dags-folder), max_tries=2, start_date=datetime.datetime(2026, 12, 17, 1, 12, 25, 441962, tzinfo=datetime.timezone.utc), end_date=None, state=<TaskInstanceState.RUNNING: 'running'>, is_mapped=False, rendered_map_index=None)","logger":"task","filename":"task_runner.py","lineno":1573}
