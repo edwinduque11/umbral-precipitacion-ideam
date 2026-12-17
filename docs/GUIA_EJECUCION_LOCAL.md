@@ -187,8 +187,13 @@ git clone https://github.com/edwinduque11/umbral-precipitacion-ideam.git
 cd umbral-precipitacion-ideam
 bash orchestration/airflow_wsl/instalar.sh
 ```
-`instalar.sh` crea dos entornos: `.venv` para el proyecto (dbt, DuckDB...) y `~/airflow-venv` para Airflow.
-Van separados para que sus dependencias no choquen.
+`instalar.sh` instala **uv** (un gestor de entornos de Python) y con él crea dos entornos con **Python 3.12**:
+`.venv` para el proyecto (dbt, DuckDB...) y `~/airflow-venv` para Airflow. Van separados para que sus dependencias no
+choquen. Se usa Python 3.12 aunque Ubuntu traiga otra versión, porque Airflow 3.1 no funciona con Python 3.14; uv la
+descarga solo si hace falta. Al final imprime la versión de Python y la de Airflow (3.1.8).
+
+Si antes corriste una versión vieja de `instalar.sh` y falló con `No matching distribution found for apache-airflow==3.1.8`,
+actualiza el repo (`git pull`) y vuelve a correrlo: recrea los dos entornos desde cero.
 
 > Clona el repo en la carpeta de Linux (`~`), **no** en `/mnt/c/...`. Ahí es mucho más rápido, y el `.venv` de
 > Windows no sirve en Linux.
@@ -258,6 +263,8 @@ export AIRFLOW_HOME=~/airflow AIRFLOW__CORE__DAGS_FOLDER=$PWD/orchestration/dags
 | `No files found that match the pattern ... estacion=*` | Faltan los datos crudos: paso 3 o paso 5. |
 | La API da timeout o 503 | Es normal a ratos. Vuelve a correr el comando: solo baja los bloques que faltan. |
 | Caracteres raros (Ã±) en la consola | Ejecuta `chcp 65001` antes de correr los scripts. |
+| `No matching distribution found for apache-airflow==3.1.8` | Tu Python es 3.14. Haz `git pull` y vuelve a correr `instalar.sh`, que ya usa Python 3.12 con uv. |
+| `uv: command not found` al reintentar | Abre una terminal nueva o ejecuta `export PATH="$HOME/.local/bin:$PATH"`. |
 | http://localhost:8080 no abre | Espera a `Airflow is ready`. Si el puerto está ocupado: `AIRFLOW_PORT=8081 bash orchestration/airflow_wsl/iniciar.sh` y abre :8081. |
 | El DAG no aparece en Airflow | Espera unos 30 s y recarga la página. Revisa errores en Browse → Dag Import Errors. |
 | Una tarea queda en rojo (failed) | Abre su pestaña Logs: el error aparece al final. Corrígelo y usa Clear Task Instance. |
