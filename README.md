@@ -42,24 +42,30 @@ Orquestado por el DAG `orchestration/dags/ideam_umbral_dag.py` (Airflow): `extra
 
 ## Cómo reproducir
 
-Requisitos: Python 3.11+ (probado con 3.13). Sin servicios pagos.
+**Guía detallada paso a paso para Windows (y Linux/macOS): [`docs/GUIA_EJECUCION_LOCAL.md`](docs/GUIA_EJECUCION_LOCAL.md).**
+
+Requisitos: Python 3.12 o 3.13. No usa servicios pagos.
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
+python -m venv .venv
+.venv\Scripts\Activate.ps1        # Windows (PowerShell)
+source .venv/bin/activate           # Linux / macOS
 pip install -r requirements.txt
-cp .env.example .env            # opcional: SOCRATA_APP_TOKEN (no se versiona)
+cp .env.example .env                # opcional: SOCRATA_APP_TOKEN (no se versiona)
 
-./run_pipeline.sh               # las 4 etapas del DAG, en orden (≈15 min la primera vez, por la API)
+python run_pipeline.py              # las 4 etapas del DAG, en orden (≈15 min la primera vez, por la API)
+python run_pipeline.py --desde dbt  # sin volver a llamar a la API
 ```
 
-Por etapa:
+Etapa por etapa:
 
 ```bash
 python ingestion/extract_ideam.py --start 2024-01 --end 2026-11 --departamento Antioquia
+python ingestion/extract_ideam.py --start 2026-11 --end 2026-11 --estaciones 0027010810 --raw-dir data/raw_prueba  # prueba corta
 cd dbt_project && dbt build --profiles-dir . && cd ..
 python quality/run_quality_checks.py
 python sql/run_queries.py && python reports/build_report.py
-jupyter nbconvert --to notebook --execute analysis.ipynb   # opcional, re-ejecuta el notebook
+jupyter notebook analysis.ipynb
 ```
 
 **Copia local:** el ZIP de entrega incluye `data/raw/` (la extracción del 16-dic-2026). Si está presente, la ingesta no
@@ -83,11 +89,11 @@ Evidencia de una ejecución exitosa: [`orchestration/evidencia/airflow_dags_test
 | Requisito | Evidencia |
 |---|---|
 | A. Ingesta | `ingestion/extract_ideam.py`: API Socrata, paginación `$limit/$offset` por estación × mes (las consultas grandes hacen timeout), reintentos con espera exponencial para 429/5xx/timeouts, escritura atómica, reanudable, token por variable de entorno. Procedencia y fecha en `data/raw/manifiesto_extraccion.json`; log en `ingestion/evidencia_ingesta.log` (2.345 bloques, 0 con error, varios reintentos 500/503 recuperados). |
-| B. Automatización | DAG de Airflow con extracción, transformación y validación; `run_pipeline.sh` equivalente; log de `airflow dags test`. |
+| B. Automatización | DAG de Airflow con extracción, transformación y validación; `run_pipeline.py` equivalente (multiplataforma); log de `airflow dags test`. |
 | C. Transformación y modelo | `dbt_project/`: fuente, 3 staging, 2 intermediate, 5 marts. Hecho `fct_precipitacion` con grano **estación + sensor + fecha/hora**, dimensiones `dim_estacion`, `dim_sensor`, `dim_tiempo`. Pruebas `not_null`, `unique`, `relationships`, `accepted_values` y 3 singulares. `dbt build`: 55 PASS, 1 WARN (completitud). |
 | D. Consultas | `sql/03` (pregunta 1, CTE + `rank()`), `sql/04` (pregunta 2, `LAG`/`LEAD` + acumulados móviles `RANGE`), `sql/01` granularidad y cardinalidad, `sql/02` reconciliación antes/después del join, `sql/05` sensibilidad, `sql/07` validación cruzada. |
 | E. Calidad y gobernanza | `quality/diccionario_datos.md` (columnas, fuente, reglas, privacidad); `quality/run_quality_checks.py` -> `quality/resultados_calidad.md`; `quality/evidencia_dbt_build.log`. |
-| F. Comunicación | `reports/tablero_umbral.html` (5 indicadores, 4 gráficos, recomendación, limitaciones) y `analysis.ipynb`. |
+| F. Comunicación | `reports/tablero_umbral.html`: tablero que también es la presentación (12 diapositivas navegables con el teclado: problema, datos, flujo, modelo, calidad, hallazgos, decisión, límites, equipo), con indicadores, 4 gráficos y tablas; y `analysis.ipynb`. |
 
 ## Preguntas SQL
 
@@ -125,7 +131,8 @@ analysis.ipynb            notebook de análisis (ejecutado)
 quality/                  diccionario, comprobaciones automatizadas y resultados
 reports/                  tablero HTML, figuras PNG, resultados CSV
 data/raw/                 copia local de la API (CSV por estación y mes, catálogo, manifiesto)
-run_pipeline.sh           ejecución equivalente al DAG
+run_pipeline.py           ejecución equivalente al DAG (multiplataforma; run_pipeline.sh es un atajo)
+docs/                     guía de ejecución local paso a paso
 ```
 
 ## Contribuciones por integrante

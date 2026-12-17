@@ -14,6 +14,8 @@ Por qué así:
 
 Uso:
     python ingestion/extract_ideam.py --start 2024-01 --end 2026-11 --departamento Antioquia
+    # prueba corta (1 estación, 1 mes, carpeta aparte):
+    python ingestion/extract_ideam.py --start 2026-11 --end 2026-11 --estaciones 0027010810 --raw-dir data/raw_prueba
 """
 from __future__ import annotations
 
@@ -21,6 +23,7 @@ import argparse
 import csv
 import io
 import json
+import sys
 import logging
 import os
 import time
@@ -107,7 +110,7 @@ def fetch_block(s: requests.Session, estacion: str, ym: str) -> dict:
     """Descarga un bloque estación x mes, paginando. Devuelve una entrada del manifiesto."""
     out = RAW_DIR / f"estacion={estacion}" / f"{ym}.csv"
     if out.exists():
-        with out.open() as f:
+        with out.open(encoding="utf-8") as f:
             n = sum(1 for _ in f) - 1
         return {"estacion": estacion, "mes": ym, "filas": n, "paginas": 0, "estado": "cache"}
     ini, fin = month_bounds(ym)
@@ -135,15 +138,20 @@ def fetch_block(s: requests.Session, estacion: str, ym: str) -> dict:
         return {"estacion": estacion, "mes": ym, "filas": 0, "paginas": pages, "estado": f"error: {e}"}
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_suffix(".tmp")
-    with tmp.open("w", newline="") as f:
+    with tmp.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(FIELDS)
         w.writerows(rows)
-    tmp.rename(out)  # escritura atómica: un bloque a medias nunca queda como "cache"
+    tmp.replace(out)  # escritura atómica: un bloque a medias nunca queda como "cache"
     return {"estacion": estacion, "mes": ym, "filas": len(rows), "paginas": pages, "estado": "ok"}
 
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+
 def main() -> None:
+    global RAW_DIR
     ap = argparse.ArgumentParser()
     ap.add_argument("--start", default="2024-01", help="primer mes YYYY-MM")
     ap.add_argument("--end", default="2026-11", help="último mes YYYY-MM")
@@ -151,7 +159,12 @@ def main() -> None:
     ap.add_argument("--catalogo-desde", default="2026-11-15T00:00:00",
                     help="ventana para descubrir estaciones activas")
     ap.add_argument("--workers", type=int, default=3)
+    ap.add_argument("--estaciones", nargs="*", default=None,
+                    help="limitar a estos códigos (prueba corta), p. ej. --estaciones 0027010810")
+    ap.add_argument("--raw-dir", default=str(RAW_DIR),
+                    help="carpeta de salida (para una prueba usa otra, p. ej. data/raw_prueba)")
     args = ap.parse_args()
+    RAW_DIR = Path(args.raw_dir).resolve()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     RAW_DIR.mkdir(parents=True, exist_ok=True)
@@ -160,18 +173,20 @@ def main() -> None:
 
     cat_path = RAW_DIR / "catalogo_estaciones.json"
     if cat_path.exists():
-        catalog = json.loads(cat_path.read_text())
+        catalog = json.loads(cat_path.read_text(encoding="utf-8"))
     else:
         catalog = fetch_catalog(s, args.departamento, args.catalogo_desde)
-        cat_path.write_text(json.dumps(catalog, ensure_ascii=False, indent=1))
+        cat_path.write_text(json.dumps(catalog, ensure_ascii=False, indent=1), encoding="utf-8")
     estaciones = sorted({c["codigoestacion"] for c in catalog})
+    if args.estaciones:
+        estaciones = [e for e in estaciones if e in set(args.estaciones)]
     log.info("%s estaciones, %s sensores en el catálogo", len(estaciones), len(catalog))
 
     previo = {}
     man_path = RAW_DIR / "manifiesto_extraccion.json"
     if man_path.exists():
-        previo = {(d["estacion"], d["mes"]): d.get("extraido_utc", json.loads(man_path.read_text())
-                  ["fecha_extraccion_utc"]) for d in json.loads(man_path.read_text())["detalle"]}
+        previo = {(d["estacion"], d["mes"]): d.get("extraido_utc", json.loads(man_path.read_text(encoding="utf-8"))
+                  ["fecha_extraccion_utc"]) for d in json.loads(man_path.read_text(encoding="utf-8"))["detalle"]}
 
     tareas = [(e, ym) for e in estaciones for ym in months(args.start, args.end)]
     manifest = []
@@ -198,7 +213,7 @@ def main() -> None:
         "filas_totales": sum(m["filas"] for m in manifest),
         "detalle": manifest,
     }
-    (RAW_DIR / "manifiesto_extraccion.json").write_text(json.dumps(resumen, ensure_ascii=False, indent=1))
+    (RAW_DIR / "manifiesto_extraccion.json").write_text(json.dumps(resumen, ensure_ascii=False, indent=1), encoding="utf-8")
     log.info("listo: %s filas, %s bloques con error", resumen["filas_totales"], resumen["bloques_error"])
     if resumen["bloques_error"]:
         raise SystemExit(1)  # el DAG lo marca como fallido; volver a correr reanuda solo lo faltante

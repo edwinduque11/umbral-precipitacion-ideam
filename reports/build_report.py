@@ -5,6 +5,7 @@ a partir del almacén DuckDB. Es un HTML estático: se abre en cualquier navegad
 import base64
 import html
 import json
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -38,13 +39,17 @@ def guardar(fig, nombre):
     return p
 
 
-def linea_umbral(ax, vertical=True):
+def linea_umbral(ax, vertical=True, y=0.5):
     if vertical:
         ax.axvline(UMBRAL, color=TEXTO, ls="--", lw=1.2)
-        ax.annotate("Umbral SIATA 6 mm/min", (UMBRAL, 0.5), xycoords=("data", "axes fraction"),
+        ax.annotate("Umbral SIATA 6 mm/min", (UMBRAL, y), xycoords=("data", "axes fraction"),
                     xytext=(-4, 0), textcoords="offset points", ha="right", va="top", color=TEXTO, fontsize=9)
     else:
         ax.axhline(UMBRAL, color=TEXTO, ls="--", lw=1.2)
+
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 
 def main():
@@ -52,11 +57,11 @@ def main():
     mart = con.sql("select * from mart_intensidad_estacion order by max_intensidad_mm_min desc").df()
     fct_n = con.execute("select count(*), count(*) filter (where hubo_lluvia), min(fecha_observacion), "
                     "max(fecha_observacion), count(distinct estacion_key) from fct_precipitacion").fetchall()[0]
-    sens = con.sql((ROOT / "sql" / "05_sensibilidad_umbral.sql").read_text()).df()
-    top = con.sql((ROOT / "sql" / "06_top_eventos.sql").read_text()).df()
-    picos = con.sql((ROOT / "sql" / "04_p2_picos_aislados_vs_tormentas.sql").read_text()).df()
-    recon = con.sql((ROOT / "sql" / "02_reconciliacion_antes_despues_join.sql").read_text()).df()
-    cruce = con.sql((ROOT / "sql" / "07_validacion_cruzada_sensores.sql").read_text()).df()
+    sens = con.sql((ROOT / "sql" / "05_sensibilidad_umbral.sql").read_text(encoding="utf-8")).df()
+    top = con.sql((ROOT / "sql" / "06_top_eventos.sql").read_text(encoding="utf-8")).df()
+    picos = con.sql((ROOT / "sql" / "04_p2_picos_aislados_vs_tormentas.sql").read_text(encoding="utf-8")).df()
+    recon = con.sql((ROOT / "sql" / "02_reconciliacion_antes_despues_join.sql").read_text(encoding="utf-8")).df()
+    cruce = con.sql((ROOT / "sql" / "07_validacion_cruzada_sensores.sql").read_text(encoding="utf-8")).df()
     max240 = con.execute("select max(intensidad_mm_min), quantile_cont(intensidad_mm_min, 0.999) "
                          "filter (where hubo_lluvia) from fct_precipitacion where sensor_key = '0240'").fetchall()[0]
 
@@ -87,7 +92,7 @@ def main():
             height=0.7, edgecolor="white", linewidth=1)
     for y, v in enumerate(t.max_intensidad_mm_min):
         ax.text(v + 0.05, y, f"{v:.2f}", va="center", fontsize=8, color=TEXTO2)
-    linea_umbral(ax)
+    linea_umbral(ax, y=1.02)
     ax.set_xlim(0, max(UMBRAL, max_int) * 1.12)
     ax.set_xlabel("Intensidad máxima observada (mm/min)")
     ax.grid(axis="y", visible=False)
@@ -155,104 +160,321 @@ def main():
     ax.set_title("Estaciones IDEAM en Antioquia: todas muy por debajo de 6 mm/min", loc="left", color=TEXTO, fontsize=11)
     f4 = guardar(fig, "04_mapa_estaciones")
 
-    def img(p):
-        return f'<img src="data:image/png;base64,{base64.b64encode(p.read_bytes()).decode()}" alt="{p.stem}">'
+    def img(p, alt):
+        return (f'<img src="data:image/png;base64,{base64.b64encode(p.read_bytes()).decode()}" '
+                f'alt="{html.escape(alt)}">')
 
-    def tabla(df, cols=None):
+    def tabla(df, cols=None, nombres=None):
         df = df[cols] if cols else df
-        h = "".join(f"<th>{html.escape(str(c))}</th>" for c in df.columns)
+        cab = nombres or list(df.columns)
+        h = "".join(f"<th>{html.escape(str(c))}</th>" for c in cab)
         rows = "".join("<tr>" + "".join(f"<td>{html.escape(str(v))}</td>" for v in r) + "</tr>"
                        for r in df.itertuples(index=False))
-        return f"<table><thead><tr>{h}</tr></thead><tbody>{rows}</tbody></table>"
+        return f'<div class="tw"><table><thead><tr>{h}</tr></thead><tbody>{rows}</tbody></table></div>'
 
-    calidad = json.loads((ROOT / "quality" / "resultados_calidad.json").read_text())["comprobaciones"]
-    manif = json.loads((ROOT / "data" / "raw" / "manifiesto_extraccion.json").read_text())
-    fmt = lambda n: f"{n:,}".replace(",", ".")  # noqa: E731
+    calidad = json.loads((ROOT / "quality" / "resultados_calidad.json").read_text(encoding="utf-8"))["comprobaciones"]
+    manif = json.loads((ROOT / "data" / "raw" / "manifiesto_extraccion.json").read_text(encoding="utf-8"))
+    rr_path = ROOT / "dbt_project" / "target" / "run_results.json"
+    rr = json.loads(rr_path.read_text(encoding="utf-8"))["results"] if rr_path.exists() else []
+    n_tests = sum(r["unique_id"].startswith("test.") for r in rr)
+    n_pass = sum(r["status"] == "pass" for r in rr if r["unique_id"].startswith("test."))
+    n_warn = sum(r["status"] == "warn" for r in rr)
+    n_modelos = sum(r["unique_id"].startswith("model.") for r in rr)
 
-    kpis = [
-        (f"{max240[0]:.2f} mm/min", "intensidad máxima en pluviómetros de 10 min (lluvia real)"),
-        (f"{100 * max240[0] / UMBRAL:.0f} %", "del umbral alcanza esa lluvia real"),
-        (fmt(n_sup6), "registros sobre 6 mm/min: todos del sensor GPRS a las 04 h"),
-        (f"{max_valle:.2f} mm/min", "máximo en el Valle de Aburrá (sensor 10 min)"),
-        (f"{UMBRAL / RECORD_OMM_1MIN * 100:.0f} %", "del récord mundial de 1 minuto (31,2 mm, OMM) es el umbral"),
-    ]
-    kpi_html = "".join(f'<div class="kpi"><div class="v">{v}</div><div class="l">{html.escape(l)}</div></div>'
-                       for v, l in kpis)
+    def fmt(n, d=0):
+        s = f"{n:,.{d}f}"
+        return s.replace(",", "X").replace(".", ",").replace("X", ".")
 
-    doc = f"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
-<title>Tablero: evaluación del umbral de 6 mm/min</title>
-<style>
-body{{font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;color:#191919}}
-h1{{font-size:1.5rem;margin-bottom:4px}} h2{{font-size:1.15rem;margin-top:32px}} .sub{{color:#666}}
-.kpis{{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:20px 0}}
-.kpi{{border:1px solid #e6e6e6;border-radius:8px;padding:12px}} .kpi .v{{font-size:1.5rem;font-weight:600}}
-.kpi .l{{color:#666;font-size:.85rem}} .grid{{display:grid;grid-template-columns:1fr 1fr;gap:16px}}
-img{{max-width:100%}} table{{border-collapse:collapse;font-size:.8rem;width:100%;margin:8px 0}}
-th,td{{border-bottom:1px solid #e6e6e6;padding:4px 6px;text-align:left}} th{{background:#f6f6f6}}
-.rec{{border-left:4px solid #257de0;background:#f3f8fe;padding:12px 16px}} details{{margin:8px 0}}
-@media(max-width:800px){{.grid{{grid-template-columns:1fr}}}}
-</style></head><body>
-<h1>¿Es adecuado el umbral de 6 mm/min para marcar precipitación "dudosa"?</h1>
-<div class="sub">Proyecto integrador BI · Ana María Gutiérrez, José Luis Quintero, Edwin Duque ·
-Fuente: IDEAM, Precipitación (datos.gov.co, s54a-sgyg, CC BY-SA 4.0) · Antioquia, {str(fct_n[2])[:10]} a {str(fct_n[3])[:10]}
-· {fmt(fct_n[0])} observaciones de {fct_n[4]} estaciones · extracción {manif['fecha_extraccion_utc'][:10]}</div>
-<div class="kpis">{kpi_html}</div>
+    crudo = int(manif["filas_totales"])
+    dup = next((int(c["valor"]) for c in calidad if c["comprobacion"].startswith("Duplicados exactos")), crudo - fct_n[0])
+    despl = next((int(c["valor"]) for c in calidad if c["comprobacion"].startswith("Duplicados desplazados")), 0)
+    sup = cruce[cruce.supera_umbral_siata]
+    sin_resp = int((sup.mm_otro_sensor_30min == 0).sum())
+    extra_33 = int(((~cruce.supera_umbral_siata) & (cruce.mm_otro_sensor_30min == 0)).sum())
+    h_ini = sup.fecha_observacion.dt.strftime("%H:%M").min()
+    h_fin = sup.fecha_observacion.dt.strftime("%H:%M").max()
+    estaciones_sup = sorted(set(sup.nombre_estacion.str.title().str.replace(" - Aut", "", regex=False)))
+    p_aisl = picos.set_index("tipo_evento")
+    periodo = f"{str(fct_n[2])[:7]} a {str(fct_n[3])[:7]}"
+    n_est = int(fct_n[4])
+    pct_dup = 100 * dup / crudo
 
-<h2>Recomendación</h2>
-<div class="rec">
-<p><b>Mantener 6 mm/min como umbral de dato dudoso, pero cambiar su justificación</b> y agregar una regla
-complementaria para los sensores de alta frecuencia. No se recomienda regionalizar.</p>
+    cal_df = __import__("pandas").DataFrame(calidad)[["dimension", "comprobacion", "valor", "resultado"]]
+    cruce_t = sup.assign(fecha=sup.fecha_observacion.dt.strftime("%Y-%m-%d %H:%M"),
+                         estacion=sup.nombre_estacion.str.title(),
+                         intensidad=sup.intensidad_mm_min.round(2))
+    slides = []
+
+    def slide(id_, titulo, cuerpo, kicker=""):
+        k = f'<div class="kicker">{kicker}</div>' if kicker else ""
+        slides.append(f'<section class="slide" id="{id_}" aria-label="{html.escape(titulo)}">'
+                      f'<div class="inner">{k}<h2>{titulo}</h2>{cuerpo}</div></section>')
+
+    def kpis(items):
+        return '<div class="kpis">' + "".join(
+            f'<div class="kpi"><div class="v">{v}</div><div class="l">{l}</div></div>' for v, l in items) + "</div>"
+
+    # 1. Portada
+    slides.append(f"""<section class="slide portada" id="inicio" aria-label="Portada"><div class="inner">
+<div class="kicker">Proyecto integrador de BI · Análisis de Datos, Capa 2</div>
+<h1>¿Es adecuado el umbral de <span class="hl">6&nbsp;mm/min</span> para marcar la precipitación como “dudosa”?</h1>
+<p class="lead">Evaluación con {fmt(fct_n[0])} observaciones del IDEAM en {n_est} estaciones de Antioquia ({periodo}).</p>
+<div class="equipo"><b>Equipo:</b> Ana María Gutiérrez · José Luis Quintero · Edwin Duque</div>
+<p class="hint">Usa ← → o la barra espaciadora para avanzar · F para pantalla completa · T para ver el índice</p>
+</div></section>""")
+
+    # 2. Problema y decisión
+    slide("problema", "El problema y la decisión", f"""
+<div class="cols"><div>
+<p>El SIATA marca como <b>dudoso</b> todo registro de precipitación por encima de <b>6 mm/min</b> (360 mm/h).
+La justificación hasta hoy es que esa intensidad sería <i>físicamente imposible</i> en Colombia.</p>
+<p>Si el umbral es <b>muy alto</b>, deja pasar errores. Si es <b>muy bajo</b>, descarta tormentas reales
+justo cuando más importan para las alertas tempranas.</p>
+</div><div class="box">
+<h3>Decisión a tomar</h3>
+<ol class="dec"><li><b>Mantener</b> 6 mm/min</li><li><b>Ajustar</b> el valor</li><li><b>Regionalizar</b> (un umbral por zona)</li></ol>
+<p class="small">Pregunta medible: ¿qué intensidades se observan realmente y qué registros superan el umbral?</p>
+</div></div>""", "1 · Problema")
+
+    # 3. Datos
+    slide("datos", "Los datos", kpis([
+        (str(n_est), "estaciones IDEAM en Antioquia (4 en el Valle de Aburrá)"),
+        ("35 meses", f"periodo analizado ({periodo})"),
+        (fmt(crudo / 1e6, 1) + " M", "filas descargadas de la API"),
+        (fmt(fct_n[0] / 1e6, 1) + " M", "observaciones limpias en el modelo"),
+    ]) + f"""
+<div class="cols"><div>
+<p><b>Fuente:</b> IDEAM, dataset <i>Precipitación</i> en datos.gov.co (<code>s54a-sgyg</code>), API Socrata, licencia CC BY-SA 4.0.</p>
+<p><b>Una fila</b> = la lluvia acumulada (mm) que reporta un sensor de una estación al final de su intervalo.</p>
+</div><div>
+<p><b>Dos sensores:</b></p>
+<ul><li><code>0240</code>: pluviómetro con transmisión satelital, cada <b>10 min</b> (todas las estaciones).</li>
+<li><code>0257</code>: transmisión GPRS, cada <b>2 min</b> (solo los aeropuertos Olaya Herrera y José María Córdova).</li></ul>
+<p class="small">Intensidad = mm del intervalo ÷ minutos del intervalo.</p>
+</div></div>""", "2 · Datos")
+
+    # 4. Flujo
+    pasos = [("API Socrata", "datos.gov.co<br>IDEAM s54a-sgyg"),
+             ("Ingesta Python", "estación × mes<br>paginación + reintentos"),
+             ("Copia local", "data/raw/<br>CSV + manifiesto"),
+             ("dbt + DuckDB", "staging → intermediate<br>→ marts + pruebas"),
+             ("Calidad", f"{len(calidad)} comprobaciones<br>automáticas"),
+             ("SQL + tablero", "7 consultas<br>este tablero")]
+    flujo = '<div class="flujo">' + '<div class="flecha">→</div>'.join(
+        f'<div class="paso"><b>{a}</b><span>{b}</span></div>' for a, b in pasos) + "</div>"
+    slide("flujo", "El flujo de datos", flujo + f"""
+<div class="airflow">Orquestado con <b>Airflow</b>: <code>extraer_socrata → dbt_build → validar_calidad → consultas_y_reporte</code>
+(también corre sin Airflow con <code>python run_pipeline.py</code>).</div>
+<div class="cols"><div class="box">
+<h3>¿Por qué consultar la API por estación y por mes?</h3>
+<p>Las consultas grandes (agregados, varios años, orden por fecha) <b>daban timeout</b> después de 2 minutos.
+Un bloque de <b>una estación × un mes</b>, ordenado por <code>:id</code>, responde en ~1,5 s.</p>
+</div><div class="box">
+<h3>Robustez</h3>
+<ul><li>{fmt(manif['bloques'])} bloques, <b>{manif['bloques_error']} con error</b>.</li>
+<li>Reintentos con espera exponencial ante 429/5xx (hubo varios 500 y 503 y todos se recuperaron).</li>
+<li>Reanudable: un bloque ya descargado se salta, así que la demo no depende de la API.</li>
+<li>Token por variable de entorno, sin secretos en el repositorio.</li></ul>
+</div></div>""", "3 · Flujo")
+
+    # 5. Modelo
+    slide("modelo", "Modelo dimensional (dbt + DuckDB)", f"""
+<div class="cols"><div>
+<div class="estrella">
+<div class="dim">dim_estacion<br><small>estacion_key · municipio · lat/lon · es_valle_aburra</small></div>
+<div class="dim">dim_sensor<br><small>sensor_key · intervalo nominal (10 / 2 min)</small></div>
+<div class="fct">fct_precipitacion<br><small>Grano: <b>estación + sensor + fecha/hora</b><br>valor_mm · intensidad_mm_min · supera_umbral</small></div>
+<div class="dim">dim_tiempo<br><small>fecha_key · mes · año · temporada</small></div>
+<div class="dim">mart_intensidad_estacion<br><small>percentiles y conteos por estación</small></div>
+</div></div><div>
 <ul>
-<li><b>La lluvia real queda lejos del umbral.</b> En los pluviómetros de 10 minutos (sensor 0240, {fct_n[4]} estaciones)
-la intensidad máxima fue {max240[0]:.2f} mm/min ({100 * max240[0] / UMBRAL:.0f} % del umbral) y el percentil 99,9 de los
-intervalos con lluvia fue {max240[1]:.2f} mm/min. El umbral no descarta tormentas reales.</li>
-<li><b>Lo que supera 6 mm/min son errores.</b> Los {n_sup6} registros por encima del umbral salen todos del sensor GPRS
-(0257) de dos aeropuertos (Olaya Herrera y José María Córdova), entre las 04:00 y las 04:22, y
-{int(((cruce.supera_umbral_siata) & (cruce.mm_otro_sensor_30min == 0)).sum())} de ellos no tienen ni una gota en el pluviómetro
-vecino de la misma estación en ±30 minutos. El umbral está cumpliendo su función: atrapa errores, no lluvia.</li>
-<li><b>Ajuste de argumento:</b> 6 mm/min no es "físicamente imposible" (el récord mundial de 1 minuto es 31,2 mm, OMM).
-Se sostiene porque supera con amplio margen todo lo observado en Antioquia y porque, en pluviómetros de balancín,
-esa tasa suele estar en el límite del rango de medición (confirmar con la ficha técnica de los sensores SIATA).</li>
-<li><b>Regla complementaria:</b> en sensores de 1-2 minutos, marcar para revisión los picos aislados &gt; 3 mm/min
-(sin lluvia antes ni después y sin respaldo de un sensor vecino). En estos datos habría atrapado
-{int(((~cruce.supera_umbral_siata) & (cruce.mm_otro_sensor_30min == 0)).sum())} errores más que hoy pasan como válidos.</li>
-</ul></div>
+<li><b>{n_modelos} modelos</b>: 3 staging, 2 intermediate, 5 marts.</li>
+<li><b>{n_tests} pruebas</b>: not_null, unique, relationships, accepted_values y 3 singulares
+(reconciliación, oportunidad, completitud).</li>
+<li><code>dbt build</code>: <b>{n_pass} en verde</b> y {n_warn} alerta (completitud baja en algunas series).</li>
+<li><b>Regla clave:</b> nunca se divide por menos que el intervalo nominal del sensor, para no fabricar intensidades.</li>
+</ul></div></div>""", "4 · Modelo")
 
-<h2>Indicadores</h2>
-<div class="grid"><div>{img(f1)}</div><div>{img(f4)}</div><div>{img(f2)}</div><div>{img(f3)}</div></div>
+    # 6. Calidad
+    slide("calidad", "Calidad de los datos", kpis([
+        (fmt(pct_dup, 1) + " %", f"de las filas de la API eran duplicados exactos ({fmt(dup)})"),
+        (fmt(despl), "duplicados “desplazados” 1 minuto (inflaban la intensidad en El Bagre)"),
+        (f"{n_pass}/{n_tests}", "pruebas dbt en verde"),
+        ("= antes / después", f"reconciliación del join: {fmt(recon.filas.iloc[0])} filas y {fmt(recon.lluvia_total_mm.iloc[0], 1)} mm"),
+    ]) + tabla(cal_df, nombres=["Dimensión", "Comprobación", "Valor", "Resultado"]), "5 · Calidad")
 
-<h2>Pregunta 2: ¿picos aislados o tormentas?</h2>
-<p>Registros con intensidad ≥ 1 mm/min, clasificados con LAG/LEAD según si hubo lluvia en el intervalo anterior o siguiente.</p>
-{tabla(picos)}
-<details><summary>Los 20 intervalos más intensos</summary>{tabla(top)}</details>
-<details><summary>Sensibilidad del umbral (tabla)</summary>{tabla(sens)}</details>
-<details><summary>Distribución por estación (tabla del mart)</summary>{tabla(mart, ['nombre_estacion','municipio','sensor_key','n_observaciones','n_con_lluvia','max_valor_intervalo_mm','max_intensidad_mm_min','p99_lluvia_mm_min','p999_lluvia_mm_min','n_supera_3_mm_min','n_supera_6_mm_min'])}</details>
+    # 7. Hallazgo 1
+    slide("hallazgo1", f"La lluvia real nunca pasó de {fmt(max240[0], 1)} mm/min", f"""
+<div class="cols"><div>{img(f2, "Curva de excedencia de la intensidad, sensor de 10 minutos")}</div><div>
+{kpis([(fmt(max240[0], 2), "mm/min: máximo en los pluviómetros de 10 min"),
+       (fmt(100 * max240[0] / UMBRAL) + " %", "del umbral alcanza ese máximo"),
+       (fmt(max240[1], 2), "mm/min: percentil 99,9 de los intervalos con lluvia"),
+       (fmt(max_valle, 2), "mm/min: máximo en el Valle de Aburrá")])}
+<p>En {fmt(fct_n[1])} intervalos con lluvia, el umbral de 6 mm/min <b>no descarta ninguna tormenta real</b>
+medida por los pluviómetros de 10 minutos.</p>
+</div></div>""", "6 · Hallazgos")
 
-<h2>Validación cruzada entre sensores de la misma estación</h2>
-<p>Registros &gt; 3 mm/min en estaciones con dos sensores, y lluvia que marcó el otro sensor en ±30 min.</p>
-{tabla(cruce, ['nombre_estacion','sensor_key','fecha_observacion','valor_mm','intensidad_mm_min','mm_otro_sensor_30min','veredicto'])}
-
-<h2>Reconciliación y calidad</h2>
-{tabla(recon)}
-{tabla(__import__('pandas').DataFrame(calidad)[['dimension','comprobacion','valor','criterio','resultado']])}
-
-<h2>Limitaciones</h2>
-<ul>
-<li>Periodo corto (≈3 años) y solo estaciones IDEAM activas en noviembre de 2026; no incluye la red SIATA.</li>
-<li>Los datos del IDEAM ya pasaron un control de calidad básico (la ficha del dataset dice que se corrigieron o
-eliminaron valores). Ningún registro supera ~30 mm, lo que sugiere un tope en ese control: con el sensor de 10 minutos
-no se puede observar más de ~3 mm/min. Conviene repetir el análisis con datos crudos del SIATA.</li>
-<li>El 12,5 % de las filas de la API son duplicados exactos (se eliminan en staging) y la mitad de las series tiene
-completitud menor al 80 %.</li>
-<li>El sensor 0240 acumula cada 10 minutos: la intensidad es un promedio de 10 minutos y subestima picos de 1 minuto.
-El sensor 0257 (≈2 min) solo está en 2 estaciones. Los datos son del IDEAM, no de la red SIATA: la conclusión se
-extrapola a los sensores SIATA.</li>
-<li>Para la decisión final, validar con la ficha técnica de los pluviómetros SIATA (rango máximo de medición).</li>
+    # 8. Hallazgo 2
+    slide("hallazgo2", f"Los {n_sup6} registros por encima de 6 mm/min son errores", f"""
+<div class="cols"><div>{img(f1, "Intensidad máxima por estación y sensor")}</div><div>
+<ul class="big">
+<li>Todos vienen del <b>sensor GPRS (0257)</b> de <b>{" y ".join(estaciones_sup)}</b>.</li>
+<li>Todos ocurren en la misma franja de la madrugada: <b>entre las {h_ini} y las {h_fin}</b>.</li>
+<li>La mayoría son <b>picos aislados</b>: sin lluvia en el intervalo anterior ni en el siguiente.</li>
+<li>En <b>{sin_resp} de {n_sup6}</b> casos el otro pluviómetro de la misma estación marcó <b>0 mm</b> en ±30 minutos.</li>
 </ul>
-<p class="sub">Generado {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC por reports/build_report.py</p>
-</body></html>"""
-    (ROOT / "reports" / "tablero_umbral.html").write_text(doc)
+<p class="small">Pregunta SQL 2 (LAG/LEAD): de los registros ≥ 1 mm/min, {fmt(p_aisl.loc['pico aislado','n_registros']) if 'pico aislado' in p_aisl.index else 0}
+son picos aislados y {fmt(p_aisl.loc['dentro de tormenta','n_registros']) if 'dentro de tormenta' in p_aisl.index else 0} están dentro de tormentas.</p>
+</div></div>
+<details><summary>Ver los {n_sup6} registros y la validación cruzada</summary>
+{tabla(cruce_t, ["estacion", "sensor_key", "fecha", "valor_mm", "intensidad", "mm_otro_sensor_30min", "veredicto"],
+       ["Estación", "Sensor", "Fecha", "mm en el intervalo", "mm/min", "mm del otro sensor ±30 min", "Veredicto"])}</details>
+""", "6 · Hallazgos")
+
+    # 9. Sensibilidad y mapa
+    slide("sensibilidad", "¿Y si bajamos el umbral?", f"""
+<div class="cols"><div>{img(f3, "Registros marcados como dudosos según el umbral")}</div><div>{img(f4, "Mapa de estaciones")}</div></div>
+<p>Bajar el umbral a 2 mm/min marcaría {fmt(int(sens.set_index('umbral').loc[2.0,'registros_marcados']))} registros de
+{int(sens.set_index('umbral').loc[2.0,'estaciones_afectadas'])} estaciones, la mayoría lluvia real. Por encima de 3 mm/min solo quedan
+los sensores GPRS de los aeropuertos. No hay diferencias regionales que justifiquen umbrales distintos.</p>
+""", "6 · Hallazgos")
+
+    # 10. Decisión
+    slide("decision", "Recomendación", f"""
+<div class="rec">
+<p class="big"><b>Mantener 6 mm/min</b> como umbral de dato dudoso, <b>con el argumento correcto</b>, y <b>agregar una regla</b> para picos aislados.</p>
+<ol>
+<li><b>El argumento correcto:</b> 6 mm/min <u>no</u> es físicamente imposible. El récord mundial en 1 minuto es <b>31,2 mm</b>
+(OMM, Unionville, EE. UU., 1956), así que el umbral equivale al {fmt(UMBRAL / RECORD_OMM_1MIN * 100)} % del récord.
+Lo que lo sostiene es que está <b>muy por encima de toda la lluvia observada</b> en Antioquia (máximo {fmt(max240[0], 1)} mm/min)
+y que lo que lo supera resultó ser error.</li>
+<li><b>Nueva regla:</b> en los sensores de 1 a 2 minutos, <b>revisar los picos aislados mayores de 3 mm/min</b>
+(sin lluvia antes ni después y sin respaldo de un sensor vecino). En estos datos habría atrapado {extra_33} errores
+más que hoy pasan como válidos.</li>
+<li><b>No regionalizar:</b> las distribuciones de intensidad del Valle y del resto de Antioquia son parecidas.</li>
+</ol></div>""", "7 · Decisión")
+
+    # 11. Limitaciones
+    slide("limites", "Limitaciones", f"""
+<ul class="big">
+<li><b>Datos IDEAM, no SIATA:</b> la conclusión se extrapola a los sensores SIATA. Falta confirmar el rango de medición en la ficha técnica de sus pluviómetros.</li>
+<li><b>Datos ya filtrados:</b> el IDEAM aplica un control de calidad básico y ningún registro supera ~30 mm, así que con el sensor de 10 min no se pueden ver más de ~3 mm/min.</li>
+<li><b>Promedios de 10 minutos:</b> subestiman los picos de 1 minuto. El sensor de 2 minutos solo está en 2 estaciones.</li>
+<li><b>Periodo corto</b> (~3 años) y solo estaciones activas en noviembre de 2026. La mitad de las series tiene completitud menor al 80 %.</li>
+</ul>""", "8 · Límites")
+
+    # 12. Equipo
+    slide("equipo", "Equipo y cierre", f"""
+<div class="tw"><table><thead><tr><th>Integrante</th><th>Responsabilidad</th><th>Qué explica</th></tr></thead><tbody>
+<tr><td><b>Edwin Duque</b></td><td>Ingesta Socrata y DAG de Airflow</td><td>Contexto del umbral SIATA, paginación por estación × mes, manejo de errores</td></tr>
+<tr><td><b>Ana María Gutiérrez</b></td><td>Modelo dbt y pruebas</td><td>Grano del hecho, regla de intensidad, duplicados y reconciliación</td></tr>
+<tr><td><b>José Luis Quintero</b></td><td>SQL, notebook y tablero</td><td>Preguntas 1 y 2, validación cruzada y recomendación</td></tr>
+</tbody></table></div>
+<p class="lead">¿Preguntas?</p>
+<p class="small">Fuente: IDEAM, Precipitación (datos.gov.co, s54a-sgyg, CC BY-SA 4.0), extraído el {manif['fecha_extraccion_utc'][:10]}.
+OMM, archivo de extremos meteorológicos. Generado el {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC por reports/build_report.py.</p>
+""", "9 · Equipo")
+
+    indice = "".join(f'<a href="#{s.split(chr(34))[3]}">{html.escape(s.split("aria-label=")[1].split(chr(34))[1])}</a>'
+                     for s in slides)
+    doc = PLANTILLA.replace("{{SLIDES}}", "\n".join(slides)).replace("{{INDICE}}", indice)
+    (ROOT / "reports" / "tablero_umbral.html").write_text(doc, encoding="utf-8")
     print("tablero escrito en reports/tablero_umbral.html")
+
+
+PLANTILLA = """<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Umbral de 6 mm/min · Tablero y presentación</title>
+<style>
+:root{--azul:#257de0;--texto:#191919;--texto2:#555;--borde:#e3e3e3;--fondo:#fff;--suave:#f4f8fd}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-snap-type:y mandatory}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--texto);background:var(--fondo)}
+.slide{min-height:100vh;scroll-snap-align:start;display:flex;align-items:center;border-bottom:1px solid var(--borde);padding:56px 0 40px}
+.inner{width:min(1180px,94vw);margin:0 auto}
+h1{font-size:clamp(1.9rem,3.6vw,3rem);line-height:1.15;margin:.3em 0}
+h2{font-size:clamp(1.5rem,2.6vw,2.2rem);margin:.2em 0 .7em}
+h3{margin:.2em 0 .5em;font-size:1.1rem}
+p,li{font-size:1.08rem;line-height:1.5}
+.big li,.big{font-size:1.2rem}
+.small{font-size:.9rem;color:var(--texto2)}
+.lead{font-size:1.35rem;color:var(--texto2)}
+.kicker{color:var(--azul);font-weight:600;text-transform:uppercase;letter-spacing:.05em;font-size:.85rem}
+.hl{color:var(--azul)}
+.portada{background:linear-gradient(135deg,#f4f8fd,#fff)}
+.equipo{margin-top:28px;font-size:1.15rem}
+.hint{margin-top:40px;color:#888;font-size:.9rem}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
+.box{border:1px solid var(--borde);border-radius:10px;padding:16px 20px;background:#fff}
+.dec li{font-size:1.25rem;margin:.3em 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:6px 0 22px}
+.kpi{border:1px solid var(--borde);border-radius:10px;padding:14px 16px;background:#fff}
+.kpi .v{font-size:1.8rem;font-weight:700;color:var(--texto)}
+.kpi .l{color:var(--texto2);font-size:.92rem;margin-top:4px}
+.flujo{display:flex;align-items:stretch;gap:6px;margin:10px 0 18px;flex-wrap:wrap}
+.paso{flex:1;min-width:130px;border:2px solid var(--azul);border-radius:10px;padding:12px;text-align:center;background:var(--suave)}
+.paso b{display:block;margin-bottom:4px}
+.paso span{font-size:.85rem;color:var(--texto2)}
+.flecha{align-self:center;font-size:1.6rem;color:var(--azul)}
+.airflow{border-left:4px solid var(--azul);padding:8px 14px;margin:0 0 18px;background:var(--suave)}
+.estrella{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.estrella .fct{grid-column:1/3;border:2px solid var(--azul);background:var(--suave);border-radius:10px;padding:14px;text-align:center;font-weight:700}
+.estrella .dim{border:1px solid #999;border-radius:10px;padding:10px;text-align:center;font-weight:600}
+.estrella small{font-weight:400;color:var(--texto2)}
+.rec{border-left:6px solid var(--azul);background:var(--suave);padding:18px 26px;border-radius:0 10px 10px 0}
+.rec li{margin:.6em 0}
+img{max-width:100%;max-height:62vh;width:auto;height:auto;display:block;margin:0 auto;border-radius:6px}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem;margin:8px 0}
+th,td{border-bottom:1px solid var(--borde);padding:6px 8px;text-align:left}
+th{background:#f6f6f6}
+details{margin-top:14px} summary{cursor:pointer;color:var(--azul);font-weight:600}
+code{background:#f2f2f2;padding:1px 5px;border-radius:4px;font-size:.92em}
+nav#barra{position:fixed;top:0;left:0;right:0;height:40px;display:flex;align-items:center;gap:14px;padding:0 16px;
+  background:rgba(255,255,255,.93);border-bottom:1px solid var(--borde);z-index:10;font-size:.9rem}
+nav#barra button{border:1px solid var(--borde);background:#fff;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:.85rem}
+#progreso{margin-left:auto;color:var(--texto2)}
+#indice{display:none;position:fixed;top:44px;left:16px;background:#fff;border:1px solid var(--borde);border-radius:8px;
+  padding:8px;z-index:11;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+#indice a{display:block;padding:5px 10px;color:var(--texto);text-decoration:none;border-radius:4px}
+#indice a:hover{background:var(--suave)}
+#indice.abierto{display:block}
+@media(max-width:860px){.cols{grid-template-columns:1fr}html{scroll-snap-type:none}}
+@media print{nav#barra,#indice,.hint{display:none}.slide{min-height:auto;page-break-after:always;border:0}html{scroll-snap-type:none}details{display:block}details>*{display:block}}
+</style></head><body>
+<nav id="barra" aria-label="Navegación">
+<b>Umbral 6 mm/min</b>
+<button id="btnIndice" aria-expanded="false">Índice (T)</button>
+<button id="btnFull">Pantalla completa (F)</button>
+<span id="progreso"></span>
+</nav>
+<div id="indice" role="menu">{{INDICE}}</div>
+{{SLIDES}}
+<script>
+(function(){
+  const slides=[...document.querySelectorAll('.slide')];
+  const prog=document.getElementById('progreso');
+  const idx=document.getElementById('indice'), bI=document.getElementById('btnIndice');
+  function actual(){let m=0,best=1e9;slides.forEach((s,i)=>{const d=Math.abs(s.getBoundingClientRect().top);if(d<best){best=d;m=i}});return m}
+  function ir(i){i=Math.max(0,Math.min(slides.length-1,i));slides[i].scrollIntoView({behavior:'smooth'})}
+  function upd(){prog.textContent=(actual()+1)+' / '+slides.length}
+  document.addEventListener('scroll',()=>requestAnimationFrame(upd),{passive:true});upd();
+  function full(){if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();else document.exitFullscreen()}
+  function tIdx(){idx.classList.toggle('abierto');bI.setAttribute('aria-expanded',idx.classList.contains('abierto'))}
+  document.getElementById('btnFull').onclick=full; bI.onclick=tIdx;
+  idx.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>tIdx()));
+  document.addEventListener('keydown',e=>{
+    if(e.target.closest&&e.target.closest('summary,input,textarea'))return;
+    const k=e.key;
+    if(['ArrowRight','ArrowDown','PageDown',' '].includes(k)){e.preventDefault();ir(actual()+1)}
+    else if(['ArrowLeft','ArrowUp','PageUp'].includes(k)){e.preventDefault();ir(actual()-1)}
+    else if(k==='Home'){e.preventDefault();ir(0)} else if(k==='End'){e.preventDefault();ir(slides.length-1)}
+    else if(k==='f'||k==='F'){full()} else if(k==='t'||k==='T'){tIdx()}
+  });
+})();
+</script>
+</body></html>"""
 
 
 if __name__ == "__main__":
