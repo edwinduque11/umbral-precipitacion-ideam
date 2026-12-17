@@ -15,6 +15,10 @@ DB = ROOT / "data" / "warehouse" / "umbral.duckdb"
 RAW = ROOT / "data" / "raw"
 
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+
 def main() -> int:
     con = duckdb.connect(str(DB), read_only=True)
     manif = json.loads((RAW / "manifiesto_extraccion.json").read_text(encoding="utf-8"))
@@ -58,7 +62,7 @@ def main() -> int:
         True, False, "Ningún registro supera ~30 mm: el IDEAM declara que corrige o elimina valores en su control básico.")
 
     # 5. Consistencia: duplicados en la fuente cruda (misma estación+sensor+fecha)
-    crudo_sql = f"read_csv('{RAW}/estacion=*/*.csv', all_varchar=true)"
+    crudo_sql = f"read_csv('{RAW.as_posix()}/estacion=*/*.csv', all_varchar=true)"
     crudo = q(f"select count(*) from {crudo_sql}")[0]
     stg = q("select count(*) from stg_ideam__precipitacion")[0]
     add("Consistencia", "Duplicados exactos en la API eliminados en staging", crudo - stg,

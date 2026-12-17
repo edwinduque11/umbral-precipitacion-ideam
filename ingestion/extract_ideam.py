@@ -14,6 +14,8 @@ Por qué así:
 
 Uso:
     python ingestion/extract_ideam.py --start 2024-01 --end 2026-11 --departamento Antioquia
+    # prueba corta (1 estación, 1 mes, carpeta aparte):
+    python ingestion/extract_ideam.py --start 2026-11 --end 2026-11 --estaciones 0027010810 --raw-dir data/raw_prueba
 """
 from __future__ import annotations
 
@@ -21,6 +23,7 @@ import argparse
 import csv
 import io
 import json
+import sys
 import logging
 import os
 import time
@@ -139,11 +142,16 @@ def fetch_block(s: requests.Session, estacion: str, ym: str) -> dict:
         w = csv.writer(f)
         w.writerow(FIELDS)
         w.writerows(rows)
-    tmp.rename(out)  # escritura atómica: un bloque a medias nunca queda como "cache"
+    tmp.replace(out)  # escritura atómica: un bloque a medias nunca queda como "cache"
     return {"estacion": estacion, "mes": ym, "filas": len(rows), "paginas": pages, "estado": "ok"}
 
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+
 def main() -> None:
+    global RAW_DIR
     ap = argparse.ArgumentParser()
     ap.add_argument("--start", default="2024-01", help="primer mes YYYY-MM")
     ap.add_argument("--end", default="2026-11", help="último mes YYYY-MM")
@@ -151,7 +159,12 @@ def main() -> None:
     ap.add_argument("--catalogo-desde", default="2026-11-15T00:00:00",
                     help="ventana para descubrir estaciones activas")
     ap.add_argument("--workers", type=int, default=3)
+    ap.add_argument("--estaciones", nargs="*", default=None,
+                    help="limitar a estos códigos (prueba corta), p. ej. --estaciones 0027010810")
+    ap.add_argument("--raw-dir", default=str(RAW_DIR),
+                    help="carpeta de salida (para una prueba usa otra, p. ej. data/raw_prueba)")
     args = ap.parse_args()
+    RAW_DIR = Path(args.raw_dir).resolve()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     RAW_DIR.mkdir(parents=True, exist_ok=True)
@@ -165,6 +178,8 @@ def main() -> None:
         catalog = fetch_catalog(s, args.departamento, args.catalogo_desde)
         cat_path.write_text(json.dumps(catalog, ensure_ascii=False, indent=1), encoding="utf-8")
     estaciones = sorted({c["codigoestacion"] for c in catalog})
+    if args.estaciones:
+        estaciones = [e for e in estaciones if e in set(args.estaciones)]
     log.info("%s estaciones, %s sensores en el catálogo", len(estaciones), len(catalog))
 
     previo = {}

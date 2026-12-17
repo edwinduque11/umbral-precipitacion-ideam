@@ -9,6 +9,10 @@ DB = ROOT / "data" / "warehouse" / "umbral.duckdb"
 OUT = ROOT / "reports" / "resultados"
 
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(DB), read_only=True)

@@ -8,3 +8,4 @@ __pycache__/
 *.tmp
 # Copia local de la API (315 MB): va en el ZIP de entrega, no en git. Se regenera con la ingesta.
 data/raw/estacion=*/
+data/raw_prueba/

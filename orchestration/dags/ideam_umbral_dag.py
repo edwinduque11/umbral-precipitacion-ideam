@@ -33,8 +33,10 @@ with DAG(
     dag_id="ideam_umbral_precipitacion",
     description="Evalúa el umbral SIATA de 6 mm/min con datos IDEAM (Socrata)",
     start_date=datetime(2026, 12, 1),
-    schedule="@monthly",
+    # Manual para la demo (se dispara con el botón "Trigger"). En operación sería "@monthly".
+    schedule=None,
     catchup=False,
+    max_active_runs=1,  # DuckDB admite un solo escritor: nunca dos ejecuciones a la vez
     default_args=default_args,
     tags=["ideam", "socrata", "dbt", "calidad"],
 ) as dag:

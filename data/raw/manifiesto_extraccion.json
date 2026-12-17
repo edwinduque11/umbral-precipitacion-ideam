@@ -4,12 +4,15 @@
  "endpoint": "https://www.datos.gov.co/resource/s54a-sgyg.csv",
  "licencia": "CC BY-SA 4.0",
  "fecha_extraccion_utc": "2026-12-16T00:24:20+00:00",
+ "ultima_ejecucion_utc": "2026-12-17T01:12:26+00:00",
  "parametros": {
   "start": "2024-01",
   "end": "2026-11",
   "departamento": "Antioquia",
   "catalogo_desde": "2026-11-15T00:00:00",
-  "workers": 3
+  "workers": 3,
+  "estaciones": null,
+  "raw_dir": "/home/user/proyecto/data/raw"
  },
  "bloques": 2345,
  "bloques_error": 0,
