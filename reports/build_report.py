@@ -494,6 +494,49 @@ nav#barra button{border:1px solid var(--borde);background:#fff;border-radius:6px
 #indice.abierto{display:block}
 @media(max-width:860px){.cols{grid-template-columns:1fr}html{scroll-snap-type:none}}
 @media print{nav#barra,#indice,.hint{display:none}.slide{min-height:auto;page-break-after:always;border:0}html{scroll-snap-type:none}details{display:block}details>*{display:block}}
+/* ---- Tema "Llovizna": gotas, olas y tonos de agua ---- */
+/* ===== Tema "Llovizna" (propuesta 2, claro) ===== */
+:root{--azul:#0f6e8c;--texto:#14303d;--texto2:#4f6874;--borde:#cfe0e8;--fondo:#f3f8fa;--suave:#e6f2f6}
+body{background:#f3f8fa;color:var(--texto)}
+/* gotas suaves en el fondo de todas las diapositivas */
+.slide{position:relative;border-bottom:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='140'%3E%3Cg fill='%230f6e8c' fill-opacity='0.06'%3E%3Cpath d='M20 10c4 7 7 11 7 15a7 7 0 0 1-14 0c0-4 3-8 7-15z'/%3E%3Cpath d='M85 55c3 5 5 8 5 11a5 5 0 0 1-10 0c0-3 2-6 5-11z'/%3E%3Cpath d='M50 100c3.5 6 6 9.5 6 13a6 6 0 0 1-12 0c0-3.5 2.5-7 6-13z'/%3E%3C/g%3E%3C/svg%3E");}
+.slide:nth-child(even){background-color:#eef5f8}
+/* ola al pie de cada diapositiva */
+.slide::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;pointer-events:none;opacity:.55;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 46' preserveAspectRatio='none'%3E%3Cpath d='M0 26 C 240 6 480 46 720 26 S 1200 6 1440 26 V46 H0Z' fill='%23bfdde8'/%3E%3Cpath d='M0 34 C 260 18 520 50 780 34 S 1220 20 1440 34 V46 H0Z' fill='%2390c4d6'/%3E%3C/svg%3E") bottom/100% 100% no-repeat}
+h1,h2{color:#0d2b38}
+.kicker{color:#0f6e8c}
+.hl{color:#0f6e8c;background:linear-gradient(transparent 62%,#bfe3ee 62%)}
+/* portada: nube + gotas cayendo */
+.portada{background:linear-gradient(180deg,#dcebf1 0%,#f3f8fa 70%)}
+.portada .inner{position:relative}
+.portada .inner::before{content:"";position:absolute;right:0;top:-230px;width:230px;height:230px;opacity:.9;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300'%3E%3Cpath d='M70 120a40 40 0 0 1 60-34 55 55 0 0 1 104 22 34 34 0 0 1 4 68H74a28 28 0 0 1-4-56z' fill='%23ffffff' stroke='%2390c4d6' stroke-width='3'/%3E%3Cg fill='%230f6e8c' fill-opacity='.55'%3E%3Cpath d='M100 200c5 9 9 14 9 19a9 9 0 0 1-18 0c0-5 4-10 9-19z'/%3E%3Cpath d='M150 222c5 9 9 14 9 19a9 9 0 0 1-18 0c0-5 4-10 9-19z'/%3E%3Cpath d='M200 200c5 9 9 14 9 19a9 9 0 0 1-18 0c0-5 4-10 9-19z'/%3E%3Cpath d='M125 255c4 7 7 11 7 15a7 7 0 0 1-14 0c0-4 3-8 7-15z'/%3E%3Cpath d='M176 258c4 7 7 11 7 15a7 7 0 0 1-14 0c0-4 3-8 7-15z'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;
+  animation:flota 6s ease-in-out infinite}
+@keyframes flota{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+@media (prefers-reduced-motion: reduce){.portada .inner::before{animation:none}}
+@media(max-width:1100px){.portada .inner::before{display:none}}
+/* tarjetas */
+.kpi,.box{background:#fff;border:1px solid var(--borde);border-top:4px solid #0f6e8c;border-radius:12px;box-shadow:0 4px 14px rgba(15,110,140,.08)}
+.kpi .v{color:#0d2b38}
+.paso{background:#fff;border:2px solid #0f6e8c;border-radius:14px}
+.flecha{color:#0f6e8c}
+.airflow,.rec{background:#e3f1f6;border-left-color:#0f6e8c}
+.estrella .fct{background:#e3f1f6;border-color:#0f6e8c}
+/* subrayado de título como ondas de agua */
+.inner h2::after{content:"";display:block;width:160px;height:10px;margin-top:8px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='10'%3E%3Cpath d='M0 5 Q 10 0 20 5 T 40 5 T 60 5 T 80 5 T 100 5 T 120 5 T 140 5 T 160 5' fill='none' stroke='%230f6e8c' stroke-width='2.5'/%3E%3C/svg%3E") no-repeat}
+/* viñetas de gota */
+.big li,.inner ul li{list-style:none;position:relative}
+.big li::before,.inner ul li::before{content:"";position:absolute;left:-20px;top:.5em;width:9px;height:12px;background:#0f6e8c;
+  clip-path:polygon(50% 0,100% 62%,92% 85%,70% 100%,30% 100%,8% 85%,0 62%)}
+img{background:#fff;padding:6px;border:1px solid var(--borde);border-radius:10px}
+th{background:#e3f1f6;color:#0d2b38}
+summary{color:#0f6e8c}
+nav#barra{background:rgba(243,248,250,.92);border-bottom:2px solid #bfdde8}
+nav#barra b::before{content:"💧 "}
+@media print{.slide::after,.portada .inner::before{display:none}}
 </style></head><body>
 <nav id="barra" aria-label="Navegación">
 <b>Umbral 6 mm/min</b>
