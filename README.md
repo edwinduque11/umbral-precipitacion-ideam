@@ -174,7 +174,7 @@ index.html                portada de GitHub Pages (enlaces al tablero y a la doc
 
 ## Contribuciones por integrante
 
-Reparto propuesto en la ficha de inicio (ajústenlo a lo que cada uno haga y defienda en la sustentación):
+Reparto confirmado por el equipo:
 
 | Integrante | Responsabilidad | Qué explica en la sustentación |
 |---|---|---|
